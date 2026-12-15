@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: #0b0b10;
+    color: #f8fafc;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  #app {
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: #8b5cf6;
+    color: #ffffff;
+  }
+
+  img {
+    max-width: 100%;
+  }
+}
+
+.prose-legal h2 {
+  margin-top: 2rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.prose-legal p {
+  margin-top: 0.75rem;
+  color: #a1a1aa;
+  line-height: 1.75;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.1) translate3d(-1.2%, -0.6%, 0);
+  }
+}
+
+.page-enter {
+  animation: rise 0.45s ease both;
+}
+
+.hero-drift {
+  animation: drift 32s ease-in-out alternate infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-enter,
+  .hero-drift {
+    animation: none;
+  }
+}
