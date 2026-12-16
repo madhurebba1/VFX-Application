@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   label: string
   type?: string
   placeholder?: string
@@ -20,7 +20,10 @@ withDefaults(defineProps<{
 
 const model = defineModel<string>({ default: '' })
 const id = useId()
-const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3.5 py-3 text-base text-foam outline-none transition placeholder:text-zinc-500 focus:border-brand'
+const errorId = `${id}-error`
+const hintId = `${id}-hint`
+const describedBy = computed(() => (props.error ? errorId : props.hint ? hintId : undefined))
+const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3.5 py-3 text-base text-foam outline-none transition placeholder:text-zinc-500 focus:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 </script>
 
 <template>
@@ -37,6 +40,7 @@ const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3.5 py-3 text
       :placeholder="placeholder"
       :required="required"
       :aria-invalid="Boolean(error)"
+      :aria-describedby="describedBy"
       :class="fieldClass"
     />
     <select
@@ -45,6 +49,7 @@ const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3.5 py-3 text
       v-model="model"
       :required="required"
       :aria-invalid="Boolean(error)"
+      :aria-describedby="describedBy"
       :class="fieldClass"
     >
       <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
@@ -59,9 +64,10 @@ const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3.5 py-3 text
       :required="required"
       :autocomplete="autocomplete"
       :aria-invalid="Boolean(error)"
+      :aria-describedby="describedBy"
       :class="fieldClass"
     />
-    <p v-if="error" class="mt-1.5 text-sm text-red-300">{{ error }}</p>
-    <p v-else-if="hint" class="mt-1.5 text-sm text-muted">{{ hint }}</p>
+    <p v-if="error" :id="errorId" role="alert" class="mt-1.5 text-sm text-red-300">{{ error }}</p>
+    <p v-else-if="hint" :id="hintId" class="mt-1.5 text-sm text-muted">{{ hint }}</p>
   </div>
 </template>

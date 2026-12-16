@@ -12,7 +12,7 @@ import { useUiStore } from '@/stores/ui'
 import type { Project, ProjectType } from '@/types'
 import { projectTypeLabel } from '@/utils/format'
 import { still } from '@/utils/media'
-import { required, slugify, splitList } from '@/utils/validate'
+import { positiveNumber, required, slugify, splitList, wholeNumber } from '@/utils/validate'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -46,13 +46,6 @@ const typeOptions = (Object.keys(projectTypeLabel) as ProjectType[]).map((value)
   label: projectTypeLabel[value],
 }))
 
-function numberError(value: string, label: string): string {
-  if (!value.trim()) return `${label} is required.`
-  const amount = Number(value)
-  if (!Number.isFinite(amount) || amount <= 0) return `${label} must be a positive number.`
-  return ''
-}
-
 async function submit() {
   errors.title = required(form.title, 'Project title')
   errors.organization = required(form.organization, 'Organization')
@@ -63,13 +56,13 @@ async function submit() {
   errors.requirements = required(form.requirements, 'Production requirements')
   errors.skills = required(form.skills, 'Required skills')
   errors.software = required(form.software, 'Software')
-  errors.budgetMin = numberError(form.budgetMin, 'Minimum budget')
-  errors.budgetMax = numberError(form.budgetMax, 'Maximum budget')
+  errors.budgetMin = positiveNumber(form.budgetMin, 'Minimum budget')
+  errors.budgetMax = positiveNumber(form.budgetMax, 'Maximum budget')
   if (!errors.budgetMin && !errors.budgetMax && Number(form.budgetMax) < Number(form.budgetMin)) {
     errors.budgetMax = 'Maximum budget must be at least the minimum.'
   }
   errors.deadline = required(form.deadline, 'Deadline')
-  errors.shotCount = numberError(form.shotCount, 'Shot count')
+  errors.shotCount = wholeNumber(form.shotCount, 'Shot count')
   errors.timeline = required(form.timeline, 'Timeline')
   errors.deliverables = required(form.deliverables, 'Deliverables')
   if (Object.values(errors).some(Boolean)) return

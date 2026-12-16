@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LogOut, Menu, Plus, X } from '@lucide/vue'
 import SiteMark from '@/components/layout/SiteMark.vue'
 import { primaryNav } from '@/data/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import { lockScroll, unlockScroll } from '@/utils/scrollLock'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +15,7 @@ const ui = useUiStore()
 const menuOpen = ref(false)
 const accountOpen = ref(false)
 const accountRef = ref<HTMLElement | null>(null)
+const menuButton = ref<HTMLButtonElement | null>(null)
 
 const initials = computed(() => {
   const name = auth.user?.name ?? ''
@@ -34,23 +36,39 @@ function logout() {
   auth.logout()
   closeMenus()
   ui.notify('Signed out of this preview.')
-  if (route.path === '/post-project') return
-  void router.push('/')
+  if (route.path !== '/login') void router.push('/login')
 }
 
 function onDocumentClick(event: MouseEvent) {
   if (!accountRef.value?.contains(event.target as Node)) accountOpen.value = false
 }
 
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  if (accountOpen.value) accountOpen.value = false
+  if (menuOpen.value) {
+    menuOpen.value = false
+    menuButton.value?.focus()
+  }
+}
+
 watch(() => route.fullPath, closeMenus)
-watch(menuOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
+watch(menuOpen, async (open) => {
+  if (open) {
+    lockScroll('menu')
+    await nextTick()
+    document.querySelector<HTMLElement>('#mobile-nav a, #mobile-nav button')?.focus()
+  } else unlockScroll('menu')
 })
 
-onMounted(() => document.addEventListener('click', onDocumentClick))
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onKey)
+})
 onUnmounted(() => {
   document.removeEventListener('click', onDocumentClick)
-  document.body.style.overflow = ''
+  document.removeEventListener('keydown', onKey)
+  unlockScroll('menu')
 })
 </script>
 
@@ -85,18 +103,20 @@ onUnmounted(() => {
               type="button"
               class="inline-flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm font-medium"
               :aria-expanded="accountOpen"
+              aria-haspopup="menu"
+              aria-controls="account-menu"
               @click.stop="accountOpen = !accountOpen"
             >
               <span class="grid size-7 place-items-center rounded-full bg-brand text-xs font-semibold text-white">{{ initials }}</span>
               <span class="max-w-32 truncate">{{ auth.user.name }}</span>
             </button>
-            <div v-if="accountOpen" class="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-panel p-2 shadow-2xl">
+            <div v-if="accountOpen" id="account-menu" role="menu" class="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-panel p-2 shadow-2xl">
               <p class="px-3 py-2 text-xs text-muted">{{ auth.user.organization }}</p>
-              <RouterLink to="/post-project" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
+              <RouterLink to="/post-project" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
                 <Plus class="size-4" />
                 Post a Project
               </RouterLink>
-              <button type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-card" @click="logout">
+              <button type="button" role="menuitem" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-card" @click="logout">
                 <LogOut class="size-4" />
                 Log out
               </button>
@@ -116,6 +136,7 @@ onUnmounted(() => {
 
       <button
         type="button"
+        ref="menuButton"
         class="ml-auto grid size-11 place-items-center rounded-full border border-line xl:hidden"
         :aria-expanded="menuOpen"
         aria-controls="mobile-nav"

@@ -18,6 +18,29 @@ export function passwordError(value: string): string {
   return ''
 }
 
+function readAmount(value: string | number): { blank: boolean; amount: number } {
+  if (typeof value === 'number') return { blank: false, amount: value }
+  const text = value.trim()
+  if (!text) return { blank: true, amount: Number.NaN }
+  return { blank: false, amount: Number(text) }
+}
+
+export function positiveNumber(value: string | number, label: string): string {
+  const { blank, amount } = readAmount(value)
+  if (blank) return `${label} is required.`
+  if (!Number.isFinite(amount) || amount <= 0) return `${label} must be a positive number.`
+  return ''
+}
+
+export function wholeNumber(value: string | number, label: string): string {
+  const { blank, amount } = readAmount(value)
+  if (blank) return `${label} is required.`
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) {
+    return `${label} must be a positive whole number.`
+  }
+  return ''
+}
+
 export function slugify(value: string): string {
   const slug = value
     .toLowerCase()
