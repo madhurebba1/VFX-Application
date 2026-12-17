@@ -1,6 +1,6 @@
 # API structure
 
-Status: route map for review. No routes are registered because Laravel is not initialized.
+Status: implemented under `/api/v1`. The route list below is the contract the Laravel controllers follow. Legacy catalog reads for the existing Vue client are also registered at `/api/talent`, `/api/studios`, `/api/projects`, `/api/services`, and `POST /api/contact`. Those legacy reads return a JSON array. Versioned routes return `{ "data", "message" }`.
 
 Base path: `/api/v1`. All responses are JSON. Sanctum authenticates with `Authorization: Bearer`. Public catalog reads do not require a token.
 
@@ -110,4 +110,4 @@ Each write method type-hints a form request in `app/Http/Requests/Api/V1` and re
 
 The Vue preview currently stores registration, projects, and proposals in the browser. When `VITE_API_BASE_URL` is set, the client should send the same fields to these routes. Account type names on the wire are the backend enums, not the short frontend ids `team`, `studio`, and `production`.
 
-No route in this list is live.
+These routes are registered. Account type names on the wire are the backend enums. The Vue preview still uses short ids `team`, `studio`, and `production`; registration accepts those aliases and stores `independent_team`, `vfx_studio`, and `production_company`. The frontend category slug `3d-animation` is not seeded. The API category is `animation` (“Animation”). Do not change the Vue app until that mapping is approved.

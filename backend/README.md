@@ -1,48 +1,126 @@
-# RebbaStudio backend
+# RebbaStudio API
 
-Laravel API and Filament administration panel for the marketplace. This directory does not contain a Laravel application yet.
+Laravel 12 API and Filament 3 admin panel for the RebbaStudio VFX marketplace. The Vue application in `frontend/` calls `/api/v1` with a Sanctum bearer token.
 
-PHP 8.3.37 for Windows was downloaded to `%LOCALAPPDATA%\Programs\php-8.3.37`. Starting `php.exe` failed because an Application Control policy blocked the file. Composer was not installed. `artisan`, `vendor/`, and `composer.json` were not created, so this folder is not a runnable Laravel project.
+Tagline: Create Beyond Reality.
 
-## Required runtime
+## Stack
 
-- PHP 8.3 with `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `zip`, `tokenizer`, `xml`, `ctype`, and `bcmath`
-- Composer 2
-- MySQL 8 (MySQL Server 8.0.43 is already installed and the `MySQL80` service is running)
-- Redis 7 (not installed on this machine)
-- Laravel 11 or 12, kept compatible with Filament 3.x
-- Laravel Sanctum
-- Filament 3.x
+- PHP 8.3 and Laravel 12.77
+- Filament 3.3.62 at `/admin`
+- Laravel Sanctum bearer tokens
+- MySQL 8 for the application database
+- SQLite in memory for PHPUnit
+- Redis is optional. Until a Redis server exists, cache, queue, and session use the database drivers.
 
-Do not add Bunny Stream, LiveKit, payment, or S3 client packages until those integrations are approved. Configuration names for them belong in `.env.example` only.
+## Local tools on this machine
 
-## Install, once PHP can run
+PHP and Composer are not on `PATH`. Use these binaries:
 
-Run these commands from the repository root. They create this directory's Laravel application in place. Do not point them at `frontend/`.
+```powershell
+$php = "$env:LOCALAPPDATA\Programs\php-8.3.37\php.exe"
+$composer = "$env:LOCALAPPDATA\Programs\php-8.3.37\composer.phar"
+```
+
+PHP needs `intl` and `gd` enabled. They are enabled in that PHP install. MySQL Server 8.0.43 is installed (`MySQL80` is running). No application database user was created, and no password is stored in this repository. Redis is not installed, so leave `CACHE_STORE`, `QUEUE_CONNECTION`, and `SESSION_DRIVER` on `database`.
+
+## Configure
 
 ```powershell
 cd backend
-composer create-project laravel/laravel:^12.0 .
-composer require laravel/sanctum:^4.0
-php artisan install:api
-composer require filament/filament:"^3.3" -W
-php artisan filament:install --panels --no-interaction
 copy .env.example .env
-php artisan key:generate
+& $php artisan key:generate
 ```
 
-Create an empty MySQL database named `rebbastudio` with a local user. Put the host, port, database, username, and password in `.env` only. Never commit `.env`.
+Set `DB_USERNAME` and `DB_PASSWORD` in `.env` for a MySQL database named `rebbastudio`. Do not commit `.env`.
 
-Then create the migrations described in `docs/database/database-design.md` and run:
+The checked-in local `.env` currently uses SQLite so the app can boot before MySQL credentials exist. PHPUnit always uses SQLite `:memory:` and does not read those credentials.
+
+Create the MySQL database in your own client, then:
 
 ```powershell
-php artisan migrate
+& $php artisan migrate
+& $php artisan db:seed
 ```
 
-Full setup notes, including Redis and the admin panel guard, are in `docs/development/development-setup.md`.
+`db:seed` loads the 12 VFX categories and one service page per category. An administrator is created only when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. The password is hashed by the user model and is never written into git.
 
-## Intended layout
+## Run
 
-Business code will live under `app/` using Laravel's normal folders: `Enums`, `Http/Controllers/Api/V1`, `Http/Requests/Api/V1`, `Http/Resources/Api/V1`, `Models`, `Policies`, `Services`, and `Filament`. Routes for the marketplace are `/api/v1/*`. The Filament panel is a separate authenticated surface for `account_type = admin`.
+```powershell
+& $php artisan serve
+```
 
-Do not add empty classes ahead of a module. Add a controller, form request, resource, policy, and service when that module is approved for implementation.
+API base: `http://127.0.0.1:8000/api/v1`
+
+Health check: `http://127.0.0.1:8000/up`
+
+Admin panel: `http://127.0.0.1:8000/admin`
+
+Process the queue when notification mail should leave the log driver:
+
+```powershell
+& $php artisan queue:work
+```
+
+## Tests
+
+```powershell
+& $php artisan test
+```
+
+The suite covers registration, login, logout, auth middleware, capability checks, profile updates, project creation, draft visibility, duplicate proposals, proposal acceptance, assignment creation, deliverable submission and approval, reviews, and admin authorization. Integration tests assert that S3, Bunny Stream, and LiveKit refuse to run when credentials are empty.
+
+## Account model
+
+Account type and capabilities are separate columns.
+
+| Account type | Default `can_hire` | Default `can_provide_services` |
+|---|---|---|
+| `freelancer` | no | yes |
+| `independent_team` | no | yes |
+| `vfx_studio` | yes | yes |
+| `production_company` | yes | chosen at registration |
+| `admin` | no | no |
+
+Public registration accepts the frontend aliases `team`, `studio`, and `production` and stores the enum values above. Administrator accounts are not created through the public API. Policies authorize with the capability flags and organization membership.
+
+## API
+
+Versioned routes live under `/api/v1`. Responses use `{ "data", "message" }`. Validation errors use Laravel's 422 shape with `errors`. Conflicts return 409. A missing external integration returns 503 and names the variables that are empty.
+
+Money is stored in minor units and returned as dollars.
+
+The Vue client uses the versioned `/api/v1` routes. Legacy array routes remain at `GET /api/talent`, `/api/studios`, `/api/projects`, `/api/services`, and `POST /api/contact`.
+
+The seeded animation category slug is `animation`.
+
+## Email verification
+
+Registration queues `VerifyEmailNotification`. With `MAIL_MAILER=log`, that message is written to `backend/storage/logs/laravel.log` and is not sent to an outside mailbox.
+
+`APP_URL` must include the API port (`http://127.0.0.1:8000` for `php artisan serve`). The signed link in the log points at that host. Opening it marks the account verified and redirects to `{FRONTEND_URL}/verify-email`.
+
+If `QUEUE_CONNECTION=database`, the message stays in the `jobs` table until a worker runs:
+
+```powershell
+& $php artisan queue:work --stop-when-empty
+```
+
+`QUEUE_CONNECTION=sync` writes the log entry during registration. Search the log for `Verify your RebbaStudio email`. An expired or altered link redirects to the same page with `status=expired` or `status=invalid`. Signed-in users can resend from the notice in the Vue app, which calls `POST /api/v1/auth/email/verification-notification`. Unverified accounts receive 403 on protected marketplace actions.
+
+OpenAPI: `backend/docs/openapi.yaml`.
+
+## Integrations
+
+None of these are live until credentials are present. Secrets stay on the server.
+
+- Media: `MEDIA_DISK=local` stores private files. Set `MEDIA_DISK=s3` plus `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, and `AWS_BUCKET` for S3. For Wasabi, also set `AWS_ENDPOINT` and `AWS_USE_PATH_STYLE_ENDPOINT=true`.
+- Bunny Stream: `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_LIBRARY_ID`, and `BUNNY_STREAM_TOKEN_KEY`. Playback tokens are signed only for a video id stored on a provider or studio profile.
+- LiveKit: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. Tokens are issued only to an assignment or conversation participant.
+
+Messaging is an HTTP API with queued email notifications. It is not a realtime socket.
+
+## CORS and Sanctum
+
+`CORS_ALLOWED_ORIGINS` defaults to the Vite origin `http://localhost:5173`. `SANCTUM_STATEFUL_DOMAINS` includes that origin for a later cookie session. Bearer tokens work without that cookie. The frontend should set `VITE_API_BASE_URL` when it is ready to call this API.

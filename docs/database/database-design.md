@@ -1,6 +1,6 @@
 # Database design
 
-Status: relationships for review. Migrations have not been created because Laravel is not initialized.
+Status: implemented in `backend/database/migrations/2026_12_16_120000_create_marketplace_schema.php`. The one-owner and one-subject checks are added as MySQL `CHECK` constraints. SQLite, used by PHPUnit, enforces the same rule in the portfolio and review services. Money is still stored in minor units.
 
 Engine: MySQL 8, InnoDB, `utf8mb4`. Primary keys are `bigint` except Laravel's `notifications.id` and `personal_access_tokens.id`, which stay on the framework defaults (`uuid` and `bigint`). Every application table has `created_at` and `updated_at` unless noted. Foreign keys are `restrict` on delete unless the row is a child that should disappear with its parent (`cascade`).
 

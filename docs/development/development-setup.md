@@ -4,11 +4,11 @@ Checked on this machine on 16 December 2026.
 
 | Requirement | Result |
 |---|---|
-| PHP 8.3 | Not executable. PHP 8.3.37 NTS x64 was downloaded to `%LOCALAPPDATA%\Programs\php-8.3.37`. `php.exe -v` failed: Application Control blocked the file. |
-| Composer 2 | Not installed. |
-| Laravel | Not created. |
-| Filament 3 | Not installed. |
-| Sanctum | Not installed. |
+| PHP 8.3 | PHP 8.3.37 NTS at `%LOCALAPPDATA%\Programs\php-8.3.37\php.exe`. `intl` and `gd` are enabled because Filament requires them. |
+| Composer 2 | Composer 2.11.4 phar next to that PHP binary. It is not on `PATH`. |
+| Laravel | Laravel 12.77 in `backend/`. |
+| Filament 3 | `filament/filament` v3.3.62. The admin panel is `/admin`. |
+| Sanctum | `laravel/sanctum` v4. |
 | MySQL 8 | Installed. `mysql.exe` reports `Ver 8.0.43`. Windows service `MySQL80` is running. A second service, `MySQL267`, is also running. No application database or user was created. |
 | Redis 7 | No Redis service is installed. |
 | Frontend | Present in `frontend/`. It was not modified. |
@@ -66,14 +66,10 @@ LIVEKIT_API_KEY=
 LIVEKIT_API_SECRET=
 ```
 
-`AWS_ENDPOINT` is how a Wasabi endpoint would be selected later. Do not install `league/flysystem-aws-s3-v3`, a Bunny SDK, or a LiveKit SDK in the foundation.
+`AWS_ENDPOINT` selects a Wasabi endpoint. `league/flysystem-aws-s3-v3` is installed. Bunny Stream and LiveKit are server-side services that sign access only when their environment variables are set. No Bunny or LiveKit SDK is installed, and neither integration is live without credentials.
 
-## After install
+## Current application
 
-1. Add the enums, migrations, and models from `docs/database/database-design.md`.
-2. Register policies in `AppServiceProvider`.
-3. Add the `/api/v1` groups from `docs/api/api-structure.md` only as each module is approved.
-4. Point Filament's `canAccessPanel` at `account_type === admin`.
-5. Run `php artisan migrate` and `php artisan test`.
+Migrations, models, policies, `/api/v1` routes, Filament resources, and PHPUnit coverage are in `backend/`. Setup commands for this machine are in `backend/README.md`. `canAccessPanel` allows only an active `admin` account.
 
 The Vue app keeps using its preview storage until `VITE_API_BASE_URL` points at this API. Do not change `frontend/` as part of backend setup.

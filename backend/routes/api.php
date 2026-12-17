@@ -1,0 +1,114 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AssignmentController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\ContactController;
+use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\DeliverableController;
+use App\Http\Controllers\Api\V1\LegacyCatalogController;
+use App\Http\Controllers\Api\V1\LiveKitController;
+use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\PortfolioController;
+use App\Http\Controllers\Api\V1\ProjectController;
+use App\Http\Controllers\Api\V1\ProposalController;
+use App\Http\Controllers\Api\V1\ProviderController;
+use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\ServiceController;
+use App\Http\Controllers\Api\V1\ShowreelController;
+use App\Http\Controllers\Api\V1\StudioController;
+use App\Http\Controllers\Api\V1\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+    Route::prefix('auth')->middleware('throttle:auth')->group(function () {
+        Route::post('register', [AuthController::class, 'register']);
+        Route::post('login', [AuthController::class, 'login']);
+        Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+        Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verify'])
+            ->name('verification.verify');
+
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::post('logout', [AuthController::class, 'logout']);
+            Route::get('user', [AuthController::class, 'user']);
+            Route::post('email/verification-notification', [AuthController::class, 'sendVerification']);
+        });
+    });
+
+    Route::get('categories', [CategoryController::class, 'index']);
+    Route::get('services', [ServiceController::class, 'index']);
+    Route::get('services/{service}', [ServiceController::class, 'show']);
+    Route::get('providers', [ProviderController::class, 'index']);
+    Route::get('providers/{provider}', [ProviderController::class, 'show']);
+    Route::get('providers/{provider}/reviews', [ReviewController::class, 'forUser']);
+    Route::get('organizations', [OrganizationController::class, 'index']);
+    Route::get('organizations/{organization}', [OrganizationController::class, 'show']);
+    Route::get('organizations/{organization}/reviews', [ReviewController::class, 'forOrganization']);
+    Route::get('studios', [StudioController::class, 'index']);
+    Route::get('studios/{organization}', [StudioController::class, 'show']);
+    Route::get('projects', [ProjectController::class, 'index']);
+    Route::get('projects/{project}', [ProjectController::class, 'show']);
+    Route::get('portfolios/{portfolio}', [PortfolioController::class, 'show']);
+    Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:auth');
+
+    Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+        Route::get('users/me', [UserController::class, 'me']);
+        Route::put('users/me', [UserController::class, 'updateMe']);
+        Route::get('users/{user}', [UserController::class, 'show']);
+
+        Route::put('provider-profile', [ProviderController::class, 'update'])->middleware('capability:provide');
+        Route::post('provider-services', [ServiceController::class, 'storeListing'])->middleware('capability:provide');
+
+        Route::post('organizations', [OrganizationController::class, 'store']);
+        Route::put('organizations/{organization}', [OrganizationController::class, 'update']);
+        Route::post('organizations/{organization}/invitations', [OrganizationController::class, 'invite']);
+        Route::post('invitations/{token}/accept', [OrganizationController::class, 'acceptInvitation']);
+        Route::put('studios/{organization}', [StudioController::class, 'update']);
+
+        Route::post('projects', [ProjectController::class, 'store'])->middleware('capability:hire');
+        Route::put('projects/{project}', [ProjectController::class, 'update']);
+        Route::patch('projects/{project}', [ProjectController::class, 'update']);
+        Route::delete('projects/{project}', [ProjectController::class, 'destroy']);
+        Route::post('projects/{project}/publish', [ProjectController::class, 'publish']);
+        Route::post('projects/{project}/close', [ProjectController::class, 'close']);
+        Route::post('projects/{project}/attachments', [ProjectController::class, 'storeAttachment']);
+        Route::get('projects/{project}/attachments/{attachment}/download', [ProjectController::class, 'downloadAttachment']);
+        Route::get('projects/{project}/proposals', [ProposalController::class, 'indexForProject']);
+        Route::post('projects/{project}/proposals', [ProposalController::class, 'store'])->middleware('capability:provide');
+
+        Route::get('proposals', [ProposalController::class, 'index']);
+        Route::get('proposals/{proposal}', [ProposalController::class, 'show']);
+        Route::patch('proposals/{proposal}/status', [ProposalController::class, 'updateStatus']);
+
+        Route::get('assignments', [AssignmentController::class, 'index']);
+        Route::get('assignments/{assignment}', [AssignmentController::class, 'show']);
+        Route::patch('assignments/{assignment}', [AssignmentController::class, 'update']);
+        Route::post('assignments/{assignment}/deliverables', [DeliverableController::class, 'store']);
+        Route::get('assignments/{assignment}/deliverables', [DeliverableController::class, 'index']);
+        Route::patch('deliverables/{deliverable}', [DeliverableController::class, 'review']);
+        Route::get('deliverables/{deliverable}/download', [DeliverableController::class, 'download']);
+
+        Route::post('reviews', [ReviewController::class, 'store']);
+        Route::put('portfolios', [PortfolioController::class, 'upsert']);
+
+        Route::get('conversations', [ConversationController::class, 'index']);
+        Route::post('conversations', [ConversationController::class, 'store']);
+        Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+        Route::post('conversations/{conversation}/messages', [ConversationController::class, 'storeMessage']);
+        Route::post('conversations/{conversation}/read', [ConversationController::class, 'markRead']);
+
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::patch('notifications/{notification}', [NotificationController::class, 'update']);
+
+        Route::post('showreels/playback', [ShowreelController::class, 'playback']);
+        Route::post('livekit/token', [LiveKitController::class, 'store']);
+    });
+});
+
+Route::get('talent', [LegacyCatalogController::class, 'talent']);
+Route::get('studios', [LegacyCatalogController::class, 'studios']);
+Route::get('projects', [LegacyCatalogController::class, 'projects']);
+Route::get('services', [LegacyCatalogController::class, 'services']);
+Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:auth');

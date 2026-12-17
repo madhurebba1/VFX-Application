@@ -1,6 +1,6 @@
 # Backend architecture
 
-Status: design for review. The Laravel application has not been generated.
+Status: the Laravel application in `backend/` implements this design. Laravel 12.77 with Filament 3.3.62 and Sanctum 4. The Vue frontend was not modified.
 
 ## Boundaries
 

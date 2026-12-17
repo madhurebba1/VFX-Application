@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: RebbaStudio API
+  version: 1.0.0
+  description: |
+    VFX marketplace API. Authenticated calls send `Authorization: Bearer`.
+    Money in responses is dollars. The database stores minor units.
+    S3, Bunny Stream, and LiveKit return 503 until their environment variables are set.
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Register a freelancer, team, studio, or production company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+      responses:
+        '201':
+          description: Account created. Email verification is still required for protected routes.
+        '422':
+          $ref: '#/components/responses/Validation'
+  /auth/login:
+    post:
+      summary: Issue a Sanctum token
+      responses:
+        '200':
+          description: Token and current user
+        '422':
+          $ref: '#/components/responses/Validation'
+  /auth/logout:
+    post:
+      summary: Revoke the presented bearer token
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Logged out
+  /auth/user:
+    get:
+      summary: Current user
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Current user
+  /auth/forgot-password:
+    post:
+      summary: Send a password reset link
+      responses:
+        '200':
+          description: Same response whether or not the email exists
+  /auth/reset-password:
+    post:
+      summary: Reset a password with the emailed token
+      responses:
+        '200':
+          description: Password reset
+  /categories:
+    get:
+      summary: VFX categories
+      responses:
+        '200':
+          description: Category collection
+  /services:
+    get:
+      summary: VFX service pages
+      responses:
+        '200':
+          description: Service collection
+  /providers:
+    get:
+      summary: Public provider directory
+      responses:
+        '200':
+          description: Paginated providers
+  /provider-profile:
+    put:
+      summary: Update the authenticated provider profile
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Updated profile
+  /projects:
+    get:
+      summary: Public projects. Drafts are omitted unless mine=1 for the owner.
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [published_at, deadline, budget_min, created_at] }
+      responses:
+        '200':
+          description: Paginated projects
+    post:
+      summary: Create a draft or open project
+      security: [{ bearer: [] }]
+      responses:
+        '201':
+          description: Project saved
+        '403':
+          description: Account cannot hire
+        '422':
+          $ref: '#/components/responses/Validation'
+  /projects/{project}:
+    get:
+      summary: Project by id or slug
+      parameters:
+        - in: path
+          name: project
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Project
+        '403':
+          description: Draft or cancelled project the caller does not manage
+  /projects/{project}/proposals:
+    post:
+      summary: Submit a proposal
+      security: [{ bearer: [] }]
+      responses:
+        '201':
+          description: Proposal stored
+        '409':
+          description: An active proposal from this provider already exists
+  /proposals/{proposal}/status:
+    patch:
+      summary: Shortlist, decline, withdraw, or accept
+      description: Accepting a proposal creates the assignment in the same database transaction.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Status changed
+        '409':
+          description: Illegal status change
+  /assignments/{assignment}/deliverables:
+    post:
+      summary: Upload a private deliverable
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, file]
+              properties:
+                title: { type: string }
+                notes: { type: string }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Deliverable stored. The storage path is not returned.
+  /deliverables/{deliverable}:
+    patch:
+      summary: Accept, reject, or request a revision
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Review recorded
+  /reviews:
+    post:
+      summary: Review a completed assignment
+      security: [{ bearer: [] }]
+      responses:
+        '201':
+          description: Review stored
+        '409':
+          description: Assignment is not completed or the review already exists
+  /conversations:
+    get:
+      summary: Conversations for the current user
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: HTTP messaging, not a realtime socket
+    post:
+      summary: Open a conversation
+      security: [{ bearer: [] }]
+      responses:
+        '201':
+          description: Conversation created
+  /livekit/token:
+    post:
+      summary: Sign a LiveKit room token for an assignment or conversation participant
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Token
+        '503':
+          description: LiveKit credentials are not configured
+  /showreels/playback:
+    post:
+      summary: Sign Bunny Stream playback for a known showreel video id
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Playback token
+        '503':
+          description: Bunny Stream credentials are not configured
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Validation:
+      description: Field errors
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: string }
+  schemas:
+    Register:
+      type: object
+      required: [name, email, password, password_confirmation, account_type]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        password_confirmation: { type: string }
+        account_type:
+          type: string
+          enum: [freelancer, independent_team, vfx_studio, production_company, team, studio, production]
+        can_hire: { type: boolean }
+        can_provide_services: { type: boolean }
+        organization_name: { type: string }
