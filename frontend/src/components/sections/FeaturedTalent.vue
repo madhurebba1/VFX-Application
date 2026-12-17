@@ -4,9 +4,11 @@ import TalentCard from '@/components/cards/TalentCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Container from '@/components/ui/Container.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { talent } from '@/data/talent'
+import { useAsyncData } from '@/composables/useAsyncData'
+import { fetchTalent } from '@/services/catalog'
 
-const featured = computed(() => [...talent].sort((a, b) => b.rating - a.rating).slice(0, 4))
+const { data } = useAsyncData(fetchTalent)
+const featured = computed(() => (data.value ?? []).slice(0, 4))
 </script>
 
 <template>

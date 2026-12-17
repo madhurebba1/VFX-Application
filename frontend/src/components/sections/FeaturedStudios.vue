@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import StudioCard from '@/components/cards/StudioCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Container from '@/components/ui/Container.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { studios } from '@/data/studios'
+import { useAsyncData } from '@/composables/useAsyncData'
+import { fetchStudios } from '@/services/catalog'
+
+const { data } = useAsyncData(fetchStudios)
+const studios = computed(() => (data.value ?? []).slice(0, 3))
 </script>
 
 <template>
@@ -14,7 +19,7 @@ import { studios } from '@/data/studios'
         <AppButton to="/studios" variant="secondary">Explore Studios</AppButton>
       </div>
       <div class="mt-10 grid gap-5 lg:grid-cols-3">
-        <StudioCard v-for="studio in studios.slice(0, 3)" :key="studio.id" :studio="studio" />
+        <StudioCard v-for="studio in studios" :key="studio.id" :studio="studio" />
       </div>
     </Container>
   </section>

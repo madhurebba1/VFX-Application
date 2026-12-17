@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppField from '@/components/ui/AppField.vue'
 import { submitContact } from '@/services/catalog'
+import { apiError } from '@/services/http'
 import { useUiStore } from '@/stores/ui'
 import { emailError, required } from '@/utils/validate'
 
@@ -29,6 +30,7 @@ function reset() {
 }
 
 async function submit() {
+  if (submitting.value) return
   errors.name = required(form.name, 'Full name')
   errors.email = emailError(form.email)
   errors.subject = required(form.subject, 'Subject')
@@ -43,9 +45,9 @@ async function submit() {
       message: form.message.trim(),
     })
     sent.value = true
-    ui.notify('Message accepted in this preview.')
+    ui.notify('Message received.')
   } catch (cause) {
-    ui.notify(cause instanceof Error ? cause.message : 'Message could not be sent.', 'error')
+    ui.notify(apiError(cause), 'error')
   } finally {
     submitting.value = false
   }
@@ -56,7 +58,7 @@ async function submit() {
   <div v-if="sent" class="rounded-2xl border border-line bg-card p-8" role="status">
     <h2 class="text-2xl font-semibold tracking-tight">Message received</h2>
     <p class="mt-3 text-sm leading-6 text-muted">
-      This preview accepted your note. When the Laravel API is connected, it will be delivered to the RebbaStudio desk.
+      Your note has been delivered to the RebbaStudio desk.
     </p>
     <AppButton class="mt-6" type="button" variant="secondary" @click="reset">Send another message</AppButton>
   </div>

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import PublicLayout from '@/layouts/PublicLayout.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -24,6 +25,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'login', name: 'login', meta: { title: 'Login' }, component: () => import('@/views/auth/LoginView.vue') },
       { path: 'register', name: 'register', meta: { title: 'Join RebbaStudio' }, component: () => import('@/views/auth/RegisterView.vue') },
       { path: 'forgot-password', name: 'forgot-password', meta: { title: 'Forgot Password' }, component: () => import('@/views/auth/ForgotPasswordView.vue') },
+      { path: 'verify-email', name: 'verify-email', meta: { title: 'Email verification' }, component: () => import('@/views/auth/VerifyEmailView.vue') },
       { path: ':pathMatch(.*)*', name: 'not-found', meta: { title: 'Page not found' }, component: () => import('@/views/public/NotFoundView.vue') },
     ],
   },
@@ -36,6 +38,15 @@ const router = createRouter({
     if (to.hash) return { el: to.hash, top: 88 }
     return { top: 0 }
   },
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.hydrate()
+  if (to.name !== 'post-project') return true
+  if (!auth.isSignedIn) return { name: 'login', query: { redirect: to.fullPath } }
+  if (!auth.canHire) return { name: 'projects' }
+  return true
 })
 
 router.afterEach((to) => {

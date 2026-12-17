@@ -4,11 +4,11 @@ import ProjectCard from '@/components/cards/ProjectCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Container from '@/components/ui/Container.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { projects as seed } from '@/data/projects'
-import { useMarketplaceStore } from '@/stores/marketplace'
+import { useAsyncData } from '@/composables/useAsyncData'
+import { fetchProjects } from '@/services/catalog'
 
-const market = useMarketplaceStore()
-const featured = computed(() => [...market.postedProjects, ...seed].slice(0, 3))
+const { data } = useAsyncData(fetchProjects)
+const featured = computed(() => (data.value ?? []).slice(0, 3))
 </script>
 
 <template>

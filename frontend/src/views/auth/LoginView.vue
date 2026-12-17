@@ -5,6 +5,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppField from '@/components/ui/AppField.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import { apiError, apiFieldErrors } from '@/services/http'
 import { emailError, passwordError } from '@/utils/validate'
 
 const route = useRoute()
@@ -12,23 +13,35 @@ const router = useRouter()
 const auth = useAuthStore()
 const ui = useUiStore()
 const remember = ref(true)
+const submitting = ref(false)
 const form = reactive({ email: '', password: '' })
 const errors = reactive({ email: '', password: '' })
 
-function submit() {
+async function submit() {
+  if (submitting.value) return
   errors.email = emailError(form.email)
   errors.password = passwordError(form.password)
   if (errors.email || errors.password) return
-  const result = auth.signIn(form.email, remember.value)
-  ui.notify(result.restored ? `Welcome back, ${result.user.name}.` : 'Signed in to a preview session.')
-  const requested = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-  const redirect = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/'
-  void router.push(redirect)
+  submitting.value = true
+  try {
+    const next = await auth.login(form.email, form.password, remember.value)
+    ui.notify(next.emailVerified ? `Welcome back, ${next.name}.` : `Welcome back, ${next.name}. Verify your email before posting or proposing.`)
+    const requested = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/'
+    void router.push(redirect)
+  } catch (cause) {
+    const fields = apiFieldErrors(cause)
+    errors.email = fields.email ?? ''
+    errors.password = fields.password ?? ''
+    if (!errors.email && !errors.password) errors.email = apiError(cause)
+  } finally {
+    submitting.value = false
+  }
 }
 
-function logout() {
-  auth.logout()
-  ui.notify('Signed out of this preview.')
+async function logout() {
+  await auth.logout()
+  ui.notify('Signed out.')
 }
 </script>
 
@@ -44,14 +57,14 @@ function logout() {
       <div class="relative flex h-full flex-col justify-end p-10">
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-ice">RebbaStudio</p>
         <p class="mt-4 max-w-md text-3xl font-semibold tracking-tight">Create Beyond Reality.</p>
-        <p class="mt-3 max-w-sm text-sm leading-6 text-zinc-300">Sign in to post a package or return to a profile you created in this preview.</p>
+        <p class="mt-3 max-w-sm text-sm leading-6 text-zinc-300">Sign in to post a package or return to your marketplace profile.</p>
       </div>
     </div>
     <div class="px-4 py-14 sm:px-8 lg:px-12">
       <div class="mx-auto max-w-md">
         <h1 class="text-3xl font-semibold tracking-tight">Login</h1>
         <p class="mt-3 text-sm leading-6 text-muted">
-          This is a frontend demonstration. Any valid email and a password of 8 or more characters will sign you in. A registered email restores that profile. Passwords are not stored.
+          Sign in with the email and password for your RebbaStudio account.
         </p>
         <div v-if="auth.user" class="mt-6 rounded-2xl border border-line bg-card p-5">
           <p class="text-sm">You are signed in as <span class="font-semibold">{{ auth.user.name }}</span>.</p>
@@ -70,7 +83,7 @@ function logout() {
             </label>
             <RouterLink to="/forgot-password" class="font-semibold text-ice hover:text-foam">Forgot password</RouterLink>
           </div>
-          <AppButton type="submit" block>Login</AppButton>
+          <AppButton type="submit" block :disabled="submitting">{{ submitting ? 'Signing in…' : 'Login' }}</AppButton>
           <p class="text-sm text-muted">
             New to the marketplace?
             <RouterLink to="/register" class="font-semibold text-foam hover:text-ice">Register</RouterLink>

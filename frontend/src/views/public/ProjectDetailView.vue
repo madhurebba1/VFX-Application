@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, Paperclip } from '@lucide/vue'
+import ProjectManagePanel from '@/components/forms/ProjectManagePanel.vue'
 import ProposalDialog from '@/components/forms/ProposalDialog.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -11,23 +12,32 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import MediaFrame from '@/components/ui/MediaFrame.vue'
 import SkeletonCard from '@/components/ui/SkeletonCard.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
-import { fetchProject } from '@/services/catalog'
-import { useMarketplaceStore } from '@/stores/marketplace'
+import { fetchMyProposal, fetchProject, type ApiProposal } from '@/services/catalog'
+import { useAuthStore } from '@/stores/auth'
 import type { ProjectAttachment } from '@/types'
 import { formatBudget, formatDate, projectTypeLabel } from '@/utils/format'
 
 const route = useRoute()
-const market = useMarketplaceStore()
+const auth = useAuthStore()
 const slug = computed(() => String(route.params.slug ?? ''))
-const { data: project, loading, error, load } = useAsyncData(() => fetchProject(slug.value))
+const { data: project, loading, error, load } = useAsyncData(() => fetchProject(slug.value), slug)
 const proposalOpen = ref(false)
 const attachment = ref<ProjectAttachment | null>(null)
+const mine = ref<ApiProposal | null>(null)
 
-watch(slug, () => {
-  void load()
-})
+watch(() => `${slug.value}:${auth.user?.id ?? ''}`, async () => {
+  if (!auth.user) {
+    mine.value = null
+    return
+  }
+  try {
+    mine.value = await fetchMyProposal(slug.value, auth.user.id)
+  } catch {
+    mine.value = null
+  }
+}, { immediate: true })
 
-const existing = computed(() => market.proposalFor(slug.value))
+const activeProposal = computed(() => mine.value && mine.value.status !== 'declined' ? mine.value : null)
 </script>
 
 <template>
@@ -116,9 +126,15 @@ const existing = computed(() => market.proposalFor(slug.value))
             <div class="flex justify-between gap-4"><dt class="text-muted">NDA</dt><dd>{{ project.ndaRequired ? 'Required before materials' : 'Not required' }}</dd></div>
           </dl>
           <AppButton class="mt-6" block type="button" @click="proposalOpen = true">
-            {{ existing ? 'View submitted proposal' : 'Apply / Submit Proposal' }}
+            {{ activeProposal ? 'View submitted proposal' : 'Apply / Submit Proposal' }}
           </AppButton>
+          <p v-if="activeProposal" class="mt-3 text-sm text-muted">Your proposal is {{ activeProposal.status }}.</p>
         </div>
+        <ProjectManagePanel
+          :project-slug="slug"
+          :owner-id="project.ownerId"
+          :organization-id="project.organizationId"
+        />
         <div class="rounded-2xl border border-line bg-panel p-5">
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Organization</p>
           <h2 class="mt-2 text-lg font-semibold">{{ project.organization }}</h2>
@@ -127,7 +143,14 @@ const existing = computed(() => market.proposalFor(slug.value))
       </aside>
     </div>
 
-    <ProposalDialog :open="proposalOpen" :project-slug="slug" :project-title="project?.title ?? 'Project'" @close="proposalOpen = false" />
+    <ProposalDialog
+      :open="proposalOpen"
+      :project-slug="slug"
+      :project-title="project?.title ?? 'Project'"
+      :current="mine"
+      @close="proposalOpen = false"
+      @submitted="mine = $event"
+    />
     <AppModal :open="Boolean(attachment)" :title="attachment?.name ?? 'Attachment'" @close="attachment = null">
       <p class="text-sm leading-6 text-muted">
         Preview of a {{ attachment?.kind.toLowerCase() }} attached to this listing. File bytes are not hosted in the frontend preview. Production storage is planned on S3 or Wasabi.

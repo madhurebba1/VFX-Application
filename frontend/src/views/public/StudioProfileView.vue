@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
 import HireDialog from '@/components/forms/HireDialog.vue'
@@ -16,12 +16,8 @@ import { studioSizeLabel } from '@/utils/format'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
-const { data: studio, loading, error, load } = useAsyncData(() => fetchStudioProfile(slug.value))
+const { data: studio, loading, error, load } = useAsyncData(() => fetchStudioProfile(slug.value), slug)
 const contactOpen = ref(false)
-
-watch(slug, () => {
-  void load()
-})
 </script>
 
 <template>

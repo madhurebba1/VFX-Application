@@ -1,6 +1,6 @@
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch, type WatchSource } from 'vue'
 
-export function useAsyncData<T>(loader: () => Promise<T>) {
+export function useAsyncData<T>(loader: () => Promise<T>, source?: WatchSource) {
   const data = ref<T | null>(null)
   const loading = ref(true)
   const error = ref('')
@@ -18,9 +18,15 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
     }
   }
 
-  onMounted(() => {
-    void load()
-  })
+  if (source) {
+    watch(source, () => {
+      void load()
+    }, { immediate: true })
+  } else {
+    onMounted(() => {
+      void load()
+    })
+  }
 
   return { data, loading, error, load }
 }

@@ -1,0 +1,212 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppField from '@/components/ui/AppField.vue'
+import {
+  completeAssignment,
+  fetchMyAssignments,
+  fetchProjectProposals,
+  reviewDeliverable,
+  submitDeliverable,
+  submitReview,
+  updateProposalStatus,
+  type ApiAssignment,
+  type ApiProposal,
+} from '@/services/catalog'
+import { apiError, getOnce } from '@/services/http'
+import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
+
+const props = defineProps<{
+  projectSlug: string
+  ownerId?: number
+  organizationId?: number | null
+}>()
+
+const auth = useAuthStore()
+const ui = useUiStore()
+const proposals = ref<ApiProposal[]>([])
+const assignment = ref<ApiAssignment | null>(null)
+const deliverables = ref<Array<{ id: number; title: string; status: string; version: number }>>([])
+const notes = ref('')
+const reviewBody = ref('')
+const rating = ref('5')
+const file = ref<File | null>(null)
+const busy = ref(false)
+
+const isOwner = computed(() => auth.user?.id === props.ownerId)
+const isAssignee = computed(() => assignment.value?.assignee?.id === auth.user?.id)
+
+watch(() => `${props.projectSlug}:${auth.user?.id ?? ''}`, () => {
+  void load()
+}, { immediate: true })
+
+async function load() {
+  if (!auth.user) return
+  try {
+    if (isOwner.value) proposals.value = await fetchProjectProposals(props.projectSlug)
+  } catch {
+    proposals.value = []
+  }
+  try {
+    const mine = await fetchMyAssignments()
+    assignment.value = mine.find((item) => item.project?.slug === props.projectSlug) ?? null
+    if (assignment.value && (isOwner.value || isAssignee.value)) {
+      const response = await getOnce<{ data: Array<{ id: number; title: string; status: string; version: number }> }>(
+        `/api/v1/assignments/${assignment.value.id}/deliverables`,
+      )
+      deliverables.value = response.data.data
+    } else {
+      deliverables.value = []
+    }
+  } catch {
+    assignment.value = null
+  }
+}
+
+async function setStatus(id: number, status: 'shortlisted' | 'declined' | 'accepted') {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await updateProposalStatus(id, status)
+    ui.notify(status === 'accepted' ? 'Proposal accepted.' : 'Proposal updated.')
+    await load()
+  } catch (cause) {
+    ui.notify(apiError(cause), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function sendDelivery() {
+  if (busy.value) return
+  if (!assignment.value || !file.value) {
+    ui.notify('Choose a delivery file.', 'error')
+    return
+  }
+  busy.value = true
+  try {
+    await submitDeliverable(assignment.value.id, 'Delivery', notes.value, file.value)
+    notes.value = ''
+    file.value = null
+    ui.notify('Deliverable submitted.')
+    await load()
+  } catch (cause) {
+    ui.notify(apiError(cause), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function decide(id: number, status: 'accepted' | 'revision_requested') {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await reviewDeliverable(id, status, status === 'accepted' ? 'Approved.' : 'Please revise.')
+    ui.notify(status === 'accepted' ? 'Deliverable approved.' : 'Revision requested.')
+    await load()
+  } catch (cause) {
+    ui.notify(apiError(cause), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function finish() {
+  if (busy.value || !assignment.value) return
+  busy.value = true
+  try {
+    await completeAssignment(assignment.value.id)
+    ui.notify('Assignment completed.')
+    await load()
+  } catch (cause) {
+    ui.notify(apiError(cause), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function review() {
+  if (busy.value || !assignment.value || !auth.user) return
+  if (reviewBody.value.trim().length < 10) {
+    ui.notify('Write at least a short review.', 'error')
+    return
+  }
+  busy.value = true
+  try {
+    const subjectUser = isOwner.value ? assignment.value.assignee?.id : props.ownerId
+    await submitReview({
+      assignment_id: assignment.value.id,
+      subject_user_id: props.organizationId && !isOwner.value ? undefined : subjectUser,
+      subject_organization_id: !isOwner.value && props.organizationId ? props.organizationId : undefined,
+      rating: Number(rating.value),
+      body: reviewBody.value,
+    })
+    ui.notify('Review published.')
+    reviewBody.value = ''
+  } catch (cause) {
+    ui.notify(apiError(cause), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+function onFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  file.value = input.files?.[0] ?? null
+}
+</script>
+
+<template>
+  <section v-if="auth.user && (isOwner || isAssignee || assignment)" class="rounded-2xl border border-line bg-card p-5">
+    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Workspace</p>
+
+    <div v-if="isOwner" class="mt-4 space-y-4">
+      <h2 class="text-lg font-semibold">Proposals</h2>
+      <p v-if="proposals.length === 0" class="text-sm text-muted">No proposals yet.</p>
+      <article v-for="proposal in proposals" :key="proposal.id" class="rounded-xl border border-line p-4">
+        <p class="text-sm font-semibold">{{ proposal.user?.name }} · {{ proposal.role_title }}</p>
+        <p class="mt-1 text-xs uppercase tracking-wide text-muted">{{ proposal.status }}</p>
+        <p class="mt-2 text-sm leading-6 text-muted">{{ proposal.letter }}</p>
+        <div v-if="proposal.status === 'submitted' || proposal.status === 'shortlisted'" class="mt-3 flex flex-wrap gap-2">
+          <AppButton type="button" size="sm" :disabled="busy" @click="setStatus(proposal.id, 'shortlisted')">Shortlist</AppButton>
+          <AppButton type="button" size="sm" :disabled="busy" @click="setStatus(proposal.id, 'accepted')">Accept</AppButton>
+          <AppButton type="button" size="sm" variant="secondary" :disabled="busy" @click="setStatus(proposal.id, 'declined')">Decline</AppButton>
+        </div>
+      </article>
+    </div>
+
+    <div v-if="assignment" class="mt-5 space-y-3">
+      <h2 class="text-lg font-semibold">Assignment</h2>
+      <p class="text-sm text-muted">Status: {{ assignment.status }}</p>
+      <ul class="space-y-2 text-sm">
+        <li v-for="item in deliverables" :key="item.id" class="flex items-center justify-between gap-3">
+          <span>v{{ item.version }} {{ item.title }} · {{ item.status }}</span>
+          <span v-if="isOwner && item.status === 'submitted'" class="flex gap-2">
+            <button type="button" class="font-semibold text-foam" @click="decide(item.id, 'accepted')">Approve</button>
+            <button type="button" class="font-semibold text-ice" @click="decide(item.id, 'revision_requested')">Revise</button>
+          </span>
+        </li>
+      </ul>
+      <form v-if="isAssignee && assignment.status !== 'completed'" class="space-y-3" @submit.prevent="sendDelivery">
+        <AppField v-model="notes" label="Delivery notes" multiline :rows="3" />
+        <input type="file" class="block w-full text-sm" @change="onFile" />
+        <AppButton type="submit" size="sm" :disabled="busy">Submit deliverable</AppButton>
+      </form>
+      <AppButton v-if="isOwner && assignment.status !== 'completed'" type="button" size="sm" :disabled="busy" @click="finish">
+        Complete assignment
+      </AppButton>
+      <form v-if="assignment.status === 'completed'" class="space-y-3" @submit.prevent="review">
+        <AppField v-model="rating" label="Rating" :options="[
+          { value: '5', label: '5' },
+          { value: '4', label: '4' },
+          { value: '3', label: '3' },
+          { value: '2', label: '2' },
+          { value: '1', label: '1' },
+        ]" />
+        <AppField v-model="reviewBody" label="Review" multiline :rows="3" />
+        <AppButton type="submit" size="sm" :disabled="busy">Publish review</AppButton>
+      </form>
+    </div>
+  </section>
+</template>

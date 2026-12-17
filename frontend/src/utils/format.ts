@@ -51,4 +51,5 @@ export const accountTypeLabel: Record<string, string> = {
   team: 'Independent team',
   studio: 'VFX studio',
   production: 'Production company',
+  admin: 'Administrator',
 }

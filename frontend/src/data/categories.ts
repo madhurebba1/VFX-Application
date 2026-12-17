@@ -21,8 +21,8 @@ export const categories: Category[] = [
     image: still.robot,
   },
   {
-    slug: '3d-animation',
-    name: '3D Animation',
+    slug: 'animation',
+    name: 'Animation',
     description: 'Character performance, layout animation, and final motion.',
     image: still.stage,
   },

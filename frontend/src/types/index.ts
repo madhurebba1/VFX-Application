@@ -1,4 +1,4 @@
-export type AccountType = 'freelancer' | 'team' | 'studio' | 'production'
+export type AccountType = 'freelancer' | 'team' | 'studio' | 'production' | 'admin'
 export type Capability = 'hire' | 'provide'
 export type Availability = 'available' | 'limited' | 'booked'
 export type ProjectType = 'feature' | 'commercial' | 'episodic' | 'game' | 'short'
@@ -116,6 +116,9 @@ export interface Project {
   timeline: string
   ndaRequired: boolean
   attachments: ProjectAttachment[]
+  ownerId?: number
+  organizationId?: number | null
+  status?: string
 }
 
 export interface ServiceOffering {
@@ -149,12 +152,15 @@ export interface FaqItem {
 }
 
 export interface DemoUser {
+  id: number
   name: string
   email: string
   accountType: AccountType
   capabilities: Capability[]
   organization: string
+  organizationId: number | null
   title: string
+  emailVerified: boolean
 }
 
 export interface Proposal {

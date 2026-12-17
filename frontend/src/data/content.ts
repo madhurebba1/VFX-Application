@@ -110,8 +110,8 @@ export const services: ServiceOffering[] = [
     tools: ['Maya', 'Blender', 'ZBrush'],
   },
   {
-    slug: '3d-animation',
-    name: '3D Animation',
+    slug: 'animation',
+    name: 'Animation',
     summary: 'Character performance and layout animation for film, episodic, and cinematics.',
     description:
       'Animation work is posted by shot and sequence. Studios review reels for body mechanics, facial performance, and the ability to hit a photographed camera.',

@@ -1,62 +1,122 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { apiError, clearToken, http, readToken, storeToken } from '@/services/http'
+import { mapUser } from '@/services/mapApi'
 import type { DemoUser } from '@/types'
-import { readSession, readStored } from '@/utils/validate'
 
 const USER_KEY = 'rebbastudio.user'
-const SESSION_KEY = 'rebbastudio.session'
-const DIRECTORY_KEY = 'rebbastudio.directory'
 
 export const useAuthStore = defineStore('auth', () => {
-  const directory = ref<Record<string, DemoUser>>(readStored(DIRECTORY_KEY, {}))
-  const remembered = ref<DemoUser | null>(readStored<DemoUser | null>(USER_KEY, null))
-  const sessionUser = ref<DemoUser | null>(readSession<DemoUser | null>(SESSION_KEY, null))
-  const user = ref<DemoUser | null>(remembered.value ?? sessionUser.value)
+  const user = ref<DemoUser | null>(readUser())
+  const ready = ref(false)
+  let hydration: Promise<void> | null = null
 
   const isSignedIn = computed(() => user.value !== null)
+  const canHire = computed(() => user.value?.capabilities.includes('hire') ?? false)
+  const canProvide = computed(() => user.value?.capabilities.includes('provide') ?? false)
 
-  function persistDirectory() {
-    localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directory.value))
-  }
-
-  function login(next: DemoUser, remember: boolean) {
+  function rememberUser(next: DemoUser | null, persist: boolean) {
     user.value = next
-    if (remember) {
-      localStorage.setItem(USER_KEY, JSON.stringify(next))
-      sessionStorage.removeItem(SESSION_KEY)
-    } else {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(next))
+    if (!next || !persist) {
       localStorage.removeItem(USER_KEY)
+      return
     }
+    localStorage.setItem(USER_KEY, JSON.stringify(next))
   }
 
-  function signIn(email: string, remember: boolean): { user: DemoUser; restored: boolean } {
-    const key = email.trim().toLowerCase()
-    const existing = directory.value[key]
-    const restored = Boolean(existing)
-    const next: DemoUser = existing ?? {
-      name: email.split('@')[0]?.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) || 'Member',
-      email: key,
-      accountType: 'production',
-      capabilities: ['hire'],
-      organization: 'Independent production',
-      title: 'Producer',
+  async function login(email: string, password: string, remember: boolean) {
+    const response = await http.post<{ data: { token: string; user: Parameters<typeof mapUser>[0] } }>('/api/v1/auth/login', {
+      email,
+      password,
+    })
+    storeToken(response.data.data.token, remember)
+    const next = mapUser(response.data.data.user)
+    rememberUser(next, remember)
+    hydration = null
+    return next
+  }
+
+  async function register(payload: {
+    name: string
+    email: string
+    password: string
+    password_confirmation: string
+    account_type: string
+    organization_name?: string
+    title?: string
+    location?: string
+    discipline?: string
+    team_size?: number
+    website?: string
+    can_hire: boolean
+    can_provide_services: boolean
+  }, remember: boolean) {
+    const response = await http.post<{ data: { token: string; user: Parameters<typeof mapUser>[0] } }>('/api/v1/auth/register', payload)
+    storeToken(response.data.data.token, remember)
+    const next = mapUser(response.data.data.user)
+    rememberUser(next, remember)
+    hydration = null
+    return next
+  }
+
+  async function logout() {
+    try {
+      if (readToken()) await http.post('/api/v1/auth/logout')
+    } catch {
+      // The local session still ends when the token is discarded.
     }
-    login(next, remember)
-    return { user: next, restored }
+    clearToken()
+    rememberUser(null, false)
+    hydration = null
+    ready.value = false
   }
 
-  function register(next: DemoUser, remember: boolean) {
-    directory.value[next.email.toLowerCase()] = next
-    persistDirectory()
-    login(next, remember)
+  async function refresh() {
+    if (!readToken()) return null
+    const response = await http.get<{ data: Parameters<typeof mapUser>[0] }>('/api/v1/auth/user')
+    const next = mapUser(response.data.data)
+    rememberUser(next, localStorage.getItem('rebbastudio.token') !== null)
+    return next
   }
 
-  function logout() {
-    user.value = null
-    localStorage.removeItem(USER_KEY)
-    sessionStorage.removeItem(SESSION_KEY)
+  async function resendVerification() {
+    await http.post('/api/v1/auth/email/verification-notification')
   }
 
-  return { user, isSignedIn, signIn, register, logout }
+  async function hydrate() {
+    if (!hydration) {
+      hydration = (async () => {
+        if (!readToken()) {
+          ready.value = true
+          return
+        }
+        try {
+          const response = await http.get<{ data: Parameters<typeof mapUser>[0] }>('/api/v1/auth/user')
+          rememberUser(mapUser(response.data.data), localStorage.getItem('rebbastudio.token') !== null)
+        } catch (cause) {
+          if (apiError(cause)) {
+            clearToken()
+            rememberUser(null, false)
+          }
+        } finally {
+          ready.value = true
+        }
+      })()
+    }
+    await hydration
+  }
+
+  return { user, ready, isSignedIn, canHire, canProvide, login, register, logout, refresh, resendVerification, hydrate }
 })
+
+function readUser(): DemoUser | null {
+  const raw = localStorage.getItem(USER_KEY)
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as DemoUser
+    if (!parsed?.email || !parsed.id) return null
+    return parsed
+  } catch {
+    return null
+  }
+}

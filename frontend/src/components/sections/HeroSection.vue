@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import { ArrowUpRight } from '@lucide/vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import Container from '@/components/ui/Container.vue'
-import { projects as seed } from '@/data/projects'
-import { useMarketplaceStore } from '@/stores/marketplace'
+import { useAsyncData } from '@/composables/useAsyncData'
+import { fetchProjects } from '@/services/catalog'
 import { still } from '@/utils/media'
 
-const market = useMarketplaceStore()
-const openProjects = computed(() => [...market.postedProjects, ...seed].slice(0, 3))
+const { data } = useAsyncData(fetchProjects)
+const openProjects = computed(() => (data.value ?? []).slice(0, 3))
 </script>
 
 <template>

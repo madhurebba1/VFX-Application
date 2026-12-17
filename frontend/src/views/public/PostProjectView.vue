@@ -7,12 +7,12 @@ import Container from '@/components/ui/Container.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { categories } from '@/data/categories'
 import { publishProject } from '@/services/catalog'
+import { apiError, apiFieldErrors } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import type { Project, ProjectType } from '@/types'
+import type { ProjectType } from '@/types'
 import { projectTypeLabel } from '@/utils/format'
-import { still } from '@/utils/media'
-import { positiveNumber, required, slugify, splitList, wholeNumber } from '@/utils/validate'
+import { positiveNumber, required, splitList, wholeNumber } from '@/utils/validate'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -47,6 +47,7 @@ const typeOptions = (Object.keys(projectTypeLabel) as ProjectType[]).map((value)
 }))
 
 async function submit() {
+  if (submitting.value) return
   errors.title = required(form.title, 'Project title')
   errors.organization = required(form.organization, 'Organization')
   errors.location = required(form.location, 'Location')
@@ -67,39 +68,50 @@ async function submit() {
   errors.deliverables = required(form.deliverables, 'Deliverables')
   if (Object.values(errors).some(Boolean)) return
 
-  const slug = `${slugify(form.title)}-${Date.now().toString().slice(-4)}`
-  const project: Project = {
-    id: `local-${slug}`,
-    slug,
-    title: form.title.trim(),
-    organization: form.organization.trim(),
-    organizationLocation: form.location.trim(),
-    category: form.category,
-    summary: form.summary.trim(),
-    overview: form.overview.trim(),
-    requirements: form.requirements.trim(),
-    thumbnail: still.stage,
-    skills: splitList(form.skills),
-    software: splitList(form.software),
-    budgetMin: Number(form.budgetMin),
-    budgetMax: Number(form.budgetMax),
-    deadline: form.deadline,
-    postedAt: new Date().toISOString(),
-    projectType: form.projectType as ProjectType,
-    shotCount: Number(form.shotCount),
-    deliverables: splitList(form.deliverables),
-    timeline: form.timeline.trim(),
-    ndaRequired: nda.value,
-    attachments: [],
+  const category = categories.find((item) => item.name === form.category)
+  if (!category) {
+    errors.category = 'Choose a VFX category.'
+    return
   }
 
   submitting.value = true
   try {
-    await publishProject(project)
-    ui.notify('Project posted to this preview.')
-    void router.push(`/projects/${project.slug}`)
+    const created = await publishProject({
+      id: '',
+      slug: '',
+      title: form.title.trim(),
+      organization: form.organization.trim(),
+      organizationLocation: form.location.trim(),
+      category: category.name,
+      categorySlug: category.slug,
+      summary: form.summary.trim(),
+      overview: form.overview.trim(),
+      requirements: form.requirements.trim(),
+      thumbnail: '',
+      skills: splitList(form.skills),
+      software: splitList(form.software),
+      budgetMin: Number(form.budgetMin),
+      budgetMax: Number(form.budgetMax),
+      deadline: form.deadline,
+      postedAt: '',
+      projectType: form.projectType as ProjectType,
+      shotCount: Number(form.shotCount),
+      deliverables: splitList(form.deliverables),
+      timeline: form.timeline.trim(),
+      ndaRequired: nda.value,
+      attachments: [],
+      organizationId: auth.user?.organizationId,
+    })
+    ui.notify('Project published.')
+    void router.push(`/projects/${created.slug}`)
   } catch (cause) {
-    ui.notify(cause instanceof Error ? cause.message : 'The project could not be posted.', 'error')
+    const fields = apiFieldErrors(cause)
+    errors.budgetMax = fields.budget_max ?? errors.budgetMax
+    errors.budgetMin = fields.budget_min ?? errors.budgetMin
+    errors.shotCount = fields.shot_count ?? errors.shotCount
+    errors.deadline = fields.deadline ?? errors.deadline
+    errors.category = fields.category ?? errors.category
+    ui.notify(apiError(cause), 'error')
   } finally {
     submitting.value = false
   }
@@ -111,15 +123,11 @@ async function submit() {
     <PageHeader
       eyebrow="Hire"
       title="Post a Project"
-      text="Publish a VFX package on the preview board. The listing is stored in this browser and opens on its own project page."
+      text="Publish a VFX package. The listing is saved to your account and opens on its own project page."
     />
     <Container class="max-w-3xl py-12">
-      <p v-if="!auth.user" class="mb-6 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
-        You can post as a guest.
-        <RouterLink to="/login?redirect=/post-project" class="font-semibold text-foam hover:text-ice">Login</RouterLink>
-        or
-        <RouterLink to="/register?type=production&capability=hire" class="font-semibold text-foam hover:text-ice">register a production</RouterLink>
-        to attach the listing to an account.
+      <p v-if="auth.user && !auth.user.emailVerified" class="mb-6 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
+        Verify your email before this project can be published. Use the link in your email, or resend it from the notice above.
       </p>
       <form class="space-y-5" @submit.prevent="submit">
         <AppField v-model="form.title" label="Project title" required :error="errors.title" placeholder="Sequence or film name" />

@@ -1,104 +1,182 @@
-import { services as seedServices } from '@/data/content'
-import { projects as seedProjects } from '@/data/projects'
-import { studios as seedStudios } from '@/data/studios'
-import { talent as seedTalent } from '@/data/talent'
-import { useMarketplaceStore } from '@/stores/marketplace'
 import type { ContactPayload, Project, Proposal, ServiceOffering, Studio, Talent } from '@/types'
+import { apiError, getOnce, http } from '@/services/http'
+import { mapProject, mapService, mapStudio, mapTalent } from '@/services/mapApi'
 
-/**
- * Public catalog access.
- * When VITE_API_BASE_URL is set, these calls target the Laravel API.
- * Otherwise they serve the local preview data and browser-only submissions.
- *
- * Planned routes:
- * GET  /api/talent
- * GET  /api/studios
- * GET  /api/projects
- * GET  /api/services
- * POST /api/contact
- * POST /api/projects
- * POST /api/projects/:slug/proposals
- */
-
-function apiBase(): string {
-  const value = import.meta.env.VITE_API_BASE_URL
-  return typeof value === 'string' ? value.replace(/\/$/, '') : ''
+interface Page<T> {
+  data: T[]
+  meta?: { last_page?: number }
 }
 
-async function loadList<T>(path: string, fallback: T[]): Promise<T[]> {
-  const base = apiBase()
-  if (!base) return structuredClone(fallback)
-  const response = await fetch(`${base}${path}`, { headers: { Accept: 'application/json' } })
-  if (!response.ok) throw new Error('The catalog could not be loaded.')
-  return (await response.json()) as T[]
-}
-
-async function postJson(path: string, body: unknown): Promise<void> {
-  const base = apiBase()
-  if (!base) return
-  const response = await fetch(`${base}${path}`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  })
-  if (!response.ok) throw new Error('The request was not accepted.')
+async function collect<T>(path: string): Promise<T[]> {
+  const first = await getOnce<Page<T>>(path, { params: { per_page: 50, page: 1 } })
+  const rows = [...first.data.data]
+  const last = first.data.meta?.last_page ?? 1
+  for (let page = 2; page <= last; page += 1) {
+    const next = await getOnce<Page<T>>(path, { params: { per_page: 50, page } })
+    rows.push(...next.data.data)
+  }
+  return rows
 }
 
 export async function fetchTalent(): Promise<Talent[]> {
-  return loadList('/api/talent', seedTalent)
+  const users = await collect<Parameters<typeof mapTalent>[0]>(`/api/v1/providers`)
+  return users.map(mapTalent).filter((item): item is Talent => item !== null)
 }
 
 export async function fetchTalentProfile(slug: string): Promise<Talent | null> {
-  const list = await fetchTalent()
-  return list.find((item) => item.slug === slug) ?? null
+  try {
+    const response = await getOnce<{ data: Parameters<typeof mapTalent>[0] }>(`/api/v1/providers/${slug}`)
+    return mapTalent(response.data.data)
+  } catch (cause) {
+    if (apiStatus(cause) === 404) return null
+    throw new Error(apiError(cause))
+  }
 }
 
 export async function fetchStudios(): Promise<Studio[]> {
-  const list = await loadList('/api/studios', seedStudios)
-  return list
+  const studios = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/studios`)
+  return studios.map(mapStudio)
 }
 
 export async function fetchStudioProfile(slug: string): Promise<Studio | null> {
-  const list = await fetchStudios()
-  return list.find((item) => item.slug === slug) ?? null
+  try {
+    const response = await getOnce<{ data: Parameters<typeof mapStudio>[0] }>(`/api/v1/studios/${slug}`)
+    return mapStudio(response.data.data)
+  } catch (cause) {
+    if (apiStatus(cause) === 404) return null
+    throw new Error(apiError(cause))
+  }
 }
 
 export async function fetchProjects(): Promise<Project[]> {
-  const remote = await loadList('/api/projects', seedProjects)
-  if (apiBase()) return remote
-  const posted = useMarketplaceStore().postedProjects
-  const seen = new Set(remote.map((item) => item.slug))
-  return [...posted.filter((item) => !seen.has(item.slug)), ...remote]
+  const projects = await collect<Parameters<typeof mapProject>[0]>(`/api/v1/projects`)
+  return projects.map(mapProject)
 }
 
 export async function fetchProject(slug: string): Promise<Project | null> {
-  const list = await fetchProjects()
-  return list.find((item) => item.slug === slug) ?? null
+  try {
+    const response = await getOnce<{ data: Parameters<typeof mapProject>[0] }>(`/api/v1/projects/${slug}`)
+    return mapProject(response.data.data)
+  } catch (cause) {
+    if (apiStatus(cause) === 404) return null
+    throw new Error(apiError(cause))
+  }
 }
 
 export async function fetchServices(): Promise<ServiceOffering[]> {
-  return loadList('/api/services', seedServices)
+  const services = await collect<Parameters<typeof mapService>[0]>(`/api/v1/services`)
+  return services.map(mapService)
 }
 
 export async function submitContact(payload: ContactPayload): Promise<void> {
-  await postJson('/api/contact', payload)
+  await http.post('/api/v1/contact', payload)
 }
 
-export async function submitProposal(proposal: Proposal): Promise<void> {
-  if (apiBase()) {
-    await postJson(`/api/projects/${proposal.projectSlug}/proposals`, proposal)
-    return
-  }
-  useMarketplaceStore().saveProposal(proposal)
+export async function submitProposal(proposal: Proposal): Promise<ApiProposal> {
+  const availability = proposal.availability === 'limited' || proposal.availability === 'booked'
+    ? proposal.availability
+    : 'available'
+  const response = await http.post<{ data: ApiProposal }>(`/api/v1/projects/${proposal.projectSlug}/proposals`, {
+    role_title: proposal.role,
+    letter: proposal.letter,
+    rate: proposal.rate,
+    availability,
+  })
+  return response.data.data
 }
 
-export async function publishProject(project: Project): Promise<void> {
-  if (apiBase()) {
-    await postJson('/api/projects', project)
-    return
+export async function publishProject(project: Project & { categorySlug: string }): Promise<Project> {
+  const response = await http.post<{ data: Parameters<typeof mapProject>[0] }>('/api/v1/projects', {
+    title: project.title,
+    summary: project.summary,
+    overview: project.overview,
+    requirements: project.requirements,
+    category: project.categorySlug,
+    project_type: project.projectType,
+    status: 'open',
+    budget_min: project.budgetMin,
+    budget_max: project.budgetMax,
+    deadline: project.deadline,
+    shot_count: project.shotCount,
+    timeline: project.timeline,
+    nda_required: project.ndaRequired,
+    skills: project.skills,
+    software: project.software,
+    deliverables: project.deliverables,
+    organization_id: project.organizationId,
+  })
+  return mapProject(response.data.data)
+}
+
+export interface ApiProposal {
+  id: number
+  status: string
+  role_title: string
+  letter: string
+  rate?: string | null
+  estimated_cost?: number | null
+  user?: { id: number; name: string }
+  project?: { slug: string }
+}
+
+export async function fetchProjectProposals(slug: string): Promise<ApiProposal[]> {
+  const response = await getOnce<{ data: ApiProposal[] }>(`/api/v1/projects/${slug}/proposals`)
+  return response.data.data
+}
+
+export async function fetchMyProposal(slug: string, userId: number): Promise<ApiProposal | null> {
+  const response = await getOnce<{ data: ApiProposal[] }>('/api/v1/proposals', { params: { per_page: 50 } })
+  return response.data.data.find((item) => item.project?.slug === slug && item.user?.id === userId) ?? null
+}
+
+export async function updateProposalStatus(id: number, status: 'shortlisted' | 'declined' | 'accepted') {
+  const response = await http.patch<{ data: { assignment?: { id: number } } }>(`/api/v1/proposals/${id}/status`, { status })
+  return response.data.data
+}
+
+export interface ApiAssignment {
+  id: number
+  status: string
+  project_id: number
+  assignee?: { id: number }
+  project?: { slug: string; owner_id?: number; organization_id?: number | null }
+}
+
+export async function fetchMyAssignments(): Promise<ApiAssignment[]> {
+  const response = await getOnce<{ data: ApiAssignment[] }>('/api/v1/assignments')
+  return response.data.data
+}
+
+export async function submitDeliverable(assignmentId: number, title: string, notes: string, file: File) {
+  const body = new FormData()
+  body.append('title', title)
+  body.append('notes', notes)
+  body.append('file', file)
+  await http.post(`/api/v1/assignments/${assignmentId}/deliverables`, body)
+}
+
+export async function reviewDeliverable(id: number, status: 'accepted' | 'revision_requested' | 'rejected', reviewNotes: string) {
+  await http.patch(`/api/v1/deliverables/${id}`, { status, review_notes: reviewNotes })
+}
+
+export async function completeAssignment(id: number) {
+  await http.patch(`/api/v1/assignments/${id}`, { status: 'completed' })
+}
+
+export async function submitReview(payload: {
+  assignment_id: number
+  subject_user_id?: number
+  subject_organization_id?: number
+  rating: number
+  body: string
+}) {
+  await http.post('/api/v1/reviews', payload)
+}
+
+function apiStatus(cause: unknown): number | undefined {
+  if (typeof cause === 'object' && cause && 'response' in cause) {
+    const response = (cause as { response?: { status?: number } }).response
+    return response?.status
   }
-  useMarketplaceStore().addProject(project)
+  return undefined
 }

@@ -32,10 +32,10 @@ function closeMenus() {
   accountOpen.value = false
 }
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   closeMenus()
-  ui.notify('Signed out of this preview.')
+  ui.notify('Signed out.')
   if (route.path !== '/login') void router.push('/login')
 }
 

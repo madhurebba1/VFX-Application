@@ -4,9 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppField from '@/components/ui/AppField.vue'
 import { categories } from '@/data/categories'
+import { apiError, apiFieldErrors } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import type { AccountType, Capability } from '@/types'
+import type { AccountType } from '@/types'
 import { emailError, passwordError, required } from '@/utils/validate'
 
 const route = useRoute()
@@ -21,6 +22,7 @@ const accountType = ref<AccountType | ''>(
 const hire = ref(route.query.capability === 'hire')
 const provide = ref(route.query.capability === 'provide' || typeQuery === 'freelancer')
 const remember = ref(true)
+const submitting = ref(false)
 
 const form = reactive({
   name: '',
@@ -58,7 +60,8 @@ watch(accountType, (type) => {
   }
 })
 
-function submit() {
+async function submit() {
+  if (submitting.value) return
   errors.accountType = accountType.value ? '' : 'Choose an account type.'
   errors.capabilities = hire.value || provide.value ? '' : 'Select at least one capability.'
   if (!accountType.value) return
@@ -73,21 +76,36 @@ function submit() {
   errors.teamSize = accountType.value === 'team' || accountType.value === 'studio' ? required(form.teamSize, 'Team size') : ''
   if (Object.values(errors).some(Boolean)) return
 
-  const capabilities: Capability[] = []
-  if (hire.value) capabilities.push('hire')
-  if (provide.value) capabilities.push('provide')
-
-  auth.register({
-    name: form.name.trim(),
-    email: form.email.trim().toLowerCase(),
-    accountType: accountType.value as AccountType,
-    capabilities,
-    organization: (form.organization || form.name).trim(),
-    title: form.title.trim(),
-  }, remember.value)
-
-  ui.notify('Preview account created on this browser.')
-  void router.push(capabilities.includes('hire') && !capabilities.includes('provide') ? '/post-project' : '/talent')
+  submitting.value = true
+  try {
+    const next = await auth.register({
+      name: form.name.trim(),
+      email: form.email.trim().toLowerCase(),
+      password: form.password,
+      password_confirmation: form.confirm,
+      account_type: accountType.value,
+      organization_name: accountType.value === 'freelancer' ? undefined : form.organization.trim(),
+      title: form.title.trim(),
+      location: form.location.trim(),
+      discipline: form.discipline || undefined,
+      team_size: form.teamSize ? Number(form.teamSize) : undefined,
+      website: form.website || undefined,
+      can_hire: hire.value,
+      can_provide_services: provide.value,
+    }, remember.value)
+    ui.notify(next.emailVerified
+      ? 'Account created.'
+      : 'Account created. Verify your email before posting a project or sending a proposal.')
+    void router.push(next.capabilities.includes('hire') && !next.capabilities.includes('provide') ? '/post-project' : '/talent')
+  } catch (cause) {
+    const fields = apiFieldErrors(cause)
+    errors.email = fields.email ?? errors.email
+    errors.password = fields.password ?? ''
+    errors.organization = fields.organization_name ?? errors.organization
+    if (!fields.email && !fields.password) errors.email = apiError(cause)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -96,7 +114,7 @@ function submit() {
     <div class="mx-auto max-w-3xl">
       <h1 class="text-3xl font-semibold tracking-tight md:text-4xl">Join RebbaStudio</h1>
       <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
-        Create a preview account. Choose who you are, then whether you want to hire, provide VFX services, or both. A studio can select both. Nothing is sent to a server.
+        Create your marketplace account. Choose who you are, then whether you want to hire, provide VFX services, or both. A studio can select both.
       </p>
 
       <form class="mt-8 space-y-8" @submit.prevent="submit">
@@ -176,7 +194,7 @@ function submit() {
           </label>
         </div>
 
-        <AppButton type="submit">Create account</AppButton>
+        <AppButton type="submit" :disabled="submitting">{{ submitting ? 'Creating account…' : 'Create account' }}</AppButton>
         <p class="text-sm text-muted">
           Already registered?
           <RouterLink to="/login" class="font-semibold text-foam hover:text-ice">Login</RouterLink>

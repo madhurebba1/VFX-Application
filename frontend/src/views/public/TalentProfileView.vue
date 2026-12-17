@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, Star } from '@lucide/vue'
 import HireDialog from '@/components/forms/HireDialog.vue'
@@ -16,12 +16,8 @@ import { availabilityLabel, formatDate } from '@/utils/format'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
-const { data: person, loading, error, load } = useAsyncData(() => fetchTalentProfile(slug.value))
+const { data: person, loading, error, load } = useAsyncData(() => fetchTalentProfile(slug.value), slug)
 const hireOpen = ref(false)
-
-watch(slug, () => {
-  void load()
-})
 </script>
 
 <template>
