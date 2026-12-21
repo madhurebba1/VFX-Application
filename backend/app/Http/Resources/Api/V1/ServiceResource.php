@@ -17,6 +17,7 @@ class ServiceResource extends JsonResource
             'description' => $this->description,
             'tools' => $this->tools ?? [],
             'examples' => $this->examples ?? [],
+            'image_url' => null,
             'category' => new CategoryResource($this->whenLoaded('category')),
         ];
     }

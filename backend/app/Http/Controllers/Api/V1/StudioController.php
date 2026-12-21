@@ -18,7 +18,7 @@ class StudioController extends Controller
         $studios = Organization::query()
             ->where('type', OrganizationType::VfxStudio)
             ->whereHas('studioProfile')
-            ->with('studioProfile')
+            ->with(['studioProfile', 'mediaAssets'])
             ->when($request->string('q')->toString(), fn ($query, string $term) => $query->where('name', 'like', '%'.$term.'%'))
             ->orderBy('name')
             ->paginate(min($request->integer('per_page', 15), 50));
@@ -31,7 +31,7 @@ class StudioController extends Controller
         abort_unless($organization->type === OrganizationType::VfxStudio, 404);
 
         return response()->json([
-            'data' => new OrganizationResource($organization->load('studioProfile')),
+            'data' => new OrganizationResource($organization->load(['studioProfile', 'mediaAssets'])),
             'message' => null,
         ]);
     }

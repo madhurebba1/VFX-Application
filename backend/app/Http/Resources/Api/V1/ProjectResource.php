@@ -34,6 +34,7 @@ class ProjectResource extends JsonResource
             'experience_preference' => $this->experience_preference,
             'production_details' => $this->production_details,
             'published_at' => $this->published_at?->toIso8601String(),
+            'thumbnail_url' => null,
             'category' => new CategoryResource($this->whenLoaded('category')),
             'organization' => new OrganizationResource($this->whenLoaded('organization')),
             'owner' => new UserResource($this->whenLoaded('owner')),

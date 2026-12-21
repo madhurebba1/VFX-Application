@@ -4,6 +4,16 @@ Status: implemented under `/api/v1`. The route list below is the contract the La
 
 Base path: `/api/v1`. All responses are JSON. Sanctum authenticates with `Authorization: Bearer`. Public catalog reads do not require a token.
 
+## Media
+
+- `POST /api/v1/media` submits an image, a YouTube URL, or a private video upload.
+- `GET /api/v1/media/my` lists the signed-in owner's media.
+- `GET /api/v1/media/{id}` returns one item the caller may view.
+- `PUT /api/v1/media/{id}` updates the owner's YouTube link and returns it to review.
+- `DELETE /api/v1/media/{id}` removes an unpublished item or requests removal of a published video.
+- `GET /api/v1/providers/{slug}/media` and `GET /api/v1/studios/{slug}/media` return public approved or published media.
+- Admin routes under `/api/v1/admin/media` approve, reject, record publication, and remove. Publication recording does not call the YouTube API.
+
 ## Envelope
 
 ```json

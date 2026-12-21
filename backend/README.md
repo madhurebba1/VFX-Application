@@ -57,6 +57,20 @@ Health check: `http://127.0.0.1:8000/up`
 
 Admin panel: `http://127.0.0.1:8000/admin`
 
+Local mail uses `MAIL_MAILER=log`. Registration writes the verification link to `storage/logs/laravel.log`. Open that link to verify the account. Real inbox delivery was not tested.
+
+To send through SMTP, set these in `.env` and do not commit them:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=your-smtp-host
+MAIL_PORT=587
+MAIL_USERNAME=your-smtp-username
+MAIL_PASSWORD=your-smtp-password
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
 Process the queue when notification mail should leave the log driver:
 
 ```powershell
@@ -69,7 +83,15 @@ Process the queue when notification mail should leave the log driver:
 & $php artisan test
 ```
 
-The suite covers registration, login, logout, auth middleware, capability checks, profile updates, project creation, draft visibility, duplicate proposals, proposal acceptance, assignment creation, deliverable submission and approval, reviews, and admin authorization. Integration tests assert that S3, Bunny Stream, and LiveKit refuse to run when credentials are empty.
+The suite covers registration, login, logout, auth middleware, capability checks, profile updates, project creation, draft visibility, duplicate proposals, proposal acceptance, assignment creation, deliverable submission and approval, reviews, admin authorization, image storage, YouTube link review, and manual video publication. Integration tests assert that S3, Bunny Stream, and LiveKit refuse to run when credentials are empty. Image tests use the fake `wasabi` disk.
+
+## Media
+
+Wasabi stores images. Set `WASABI_ACCESS_KEY_ID`, `WASABI_SECRET_ACCESS_KEY`, `WASABI_DEFAULT_REGION`, `WASABI_BUCKET`, `WASABI_ENDPOINT`, and `WASABI_USE_PATH_STYLE_ENDPOINT` in `.env`. Do not commit those values. Live Wasabi uploads stay untested until those credentials exist.
+
+Showreel videos use one of two submissions: an existing YouTube URL, or a private local upload for admin review and manual publication on the official channel. See `docs/media/media-storage-and-video.md`.
+
+Keep `backend/database/database.sqlite` until MySQL has been verified. Do not copy SQLite rows into MySQL until that copy is planned separately.
 
 ## Account model
 

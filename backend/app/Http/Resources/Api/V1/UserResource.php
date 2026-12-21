@@ -24,6 +24,18 @@ class UserResource extends JsonResource
             'email_verified' => $this->hasVerifiedEmail(),
             'title' => $this->title,
             'location' => $this->location,
+            'avatar_url' => $this->publicImageUrl('profile_image'),
+            'cover_url' => $this->publicImageUrl('cover_image'),
+            'portfolio_images' => $this->relationLoaded('mediaAssets')
+                ? $this->mediaAssets
+                    ->filter(fn ($asset) => $asset->category === 'portfolio_image' && $asset->isPubliclyVisible())
+                    ->values()
+                    ->map(fn ($asset) => [
+                        'id' => $asset->id,
+                        'title' => $asset->title ?: 'Portfolio image',
+                        'url' => $asset->publicUrl(),
+                    ])
+                : [],
             'provider_profile' => new ProviderProfileResource($this->whenLoaded('providerProfile')),
             'organizations' => OrganizationResource::collection($this->whenLoaded('organizations')),
         ];

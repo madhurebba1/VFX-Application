@@ -52,6 +52,22 @@ class Organization extends Model
         return $this->hasOne(StudioProfile::class);
     }
 
+    public function mediaAssets(): HasMany
+    {
+        return $this->hasMany(MediaAsset::class);
+    }
+
+    public function publicImageUrl(string $category): ?string
+    {
+        $media = $this->relationLoaded('mediaAssets')
+            ? $this->mediaAssets
+            : $this->mediaAssets()->where('category', $category)->latest('id')->get();
+
+        return $media
+            ->first(fn (MediaAsset $asset) => $asset->category === $category && $asset->isPubliclyVisible())
+            ?->publicUrl();
+    }
+
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);

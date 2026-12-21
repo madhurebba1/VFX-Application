@@ -14,7 +14,7 @@ class UserController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => new UserResource($request->user()->load(['providerProfile', 'organizations.studioProfile'])),
+            'data' => new UserResource($request->user()->load(['providerProfile', 'organizations.studioProfile', 'mediaAssets'])),
             'message' => null,
         ]);
     }
@@ -22,12 +22,40 @@ class UserController extends Controller
     public function updateMe(UpdateProfileRequest $request): JsonResponse
     {
         $user = $request->user();
-        $user->fill($request->validated());
+        $data = $request->safe()->only(['name', 'title', 'location']);
+        $emailChanged = $request->filled('email') && $request->string('email')->toString() !== $user->email;
+
+        if ($emailChanged) {
+            $data['email'] = $request->string('email')->toString();
+            $data['email_verified_at'] = null;
+        }
+
+        $user->forceFill($data);
         $user->save();
 
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
+
         return response()->json([
-            'data' => new UserResource($user->refresh()->load(['providerProfile', 'organizations'])),
-            'message' => 'Profile updated.',
+            'data' => new UserResource($user->refresh()->load(['providerProfile', 'organizations', 'mediaAssets'])),
+            'message' => $emailChanged ? 'Profile updated. Verify the new email address.' : 'Profile updated.',
+        ]);
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        $user->forceFill(['password' => $data['password']])->save();
+
+        return response()->json([
+            'data' => null,
+            'message' => 'Password updated.',
         ]);
     }
 

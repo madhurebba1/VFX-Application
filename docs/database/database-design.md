@@ -220,6 +220,24 @@ Use Laravel's `notifications` table: `id` uuid, `type`, `notifiable_type`, `noti
 
 Index (`notifiable_type`, `notifiable_id`).
 
+### media_assets
+
+Existing table, extended for images and YouTube submissions. Storage metadata stays on this table: `disk`, `path` (object key or private video path), `original_filename`, `mime`, `size`, `storage_provider`, `visibility`, and `upload_status`. Video workflow columns: `source_type`, `category`, `review_status`, `external_id`, `external_channel_id`, `submitted_at`, `approved_at`, `published_at`.
+
+Indexes: `owner_user_id`, `portfolio_id`, (`owner_user_id`, `category`), (`review_status`, `source_type`), (`organization_id`, `visibility`), `content_hash`.
+
+### media_review_logs
+
+`media_asset_id` cascade, `admin_user_id` restrict, `decision`, `notes`, `decided_at`. Index (`media_asset_id`, `decided_at`).
+
+### media_publications
+
+`media_asset_id` cascade, `channel_id`, `video_id`, `visibility`, `status`, `published_by` restrict, `published_at`, `unpublished_at`, `failure_reason`. Unique (`media_asset_id`, `video_id`).
+
+### media_consent_records
+
+`media_asset_id` unique cascade, `owner_user_id` restrict, copyright, publication permission, NDA confirmation, `terms_version`, `consented_at`.
+
 ### personal_access_tokens
 
 Sanctum's table. Created by `php artisan install:api` or Sanctum's migration. Do not duplicate it.

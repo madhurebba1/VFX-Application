@@ -22,6 +22,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'privacy', name: 'privacy', meta: { title: 'Privacy Policy' }, component: () => import('@/views/public/PrivacyView.vue') },
       { path: 'terms', name: 'terms', meta: { title: 'Terms and Conditions' }, component: () => import('@/views/public/TermsView.vue') },
       { path: 'post-project', name: 'post-project', meta: { title: 'Post a Project' }, component: () => import('@/views/public/PostProjectView.vue') },
+      { path: 'media', name: 'media', meta: { title: 'Add VFX Showreel' }, component: () => import('@/views/public/ShowreelSubmissionView.vue') },
+      { path: 'settings', name: 'settings', meta: { title: 'Account Settings' }, component: () => import('@/views/public/AccountSettingsView.vue') },
       { path: 'login', name: 'login', meta: { title: 'Login' }, component: () => import('@/views/auth/LoginView.vue') },
       { path: 'register', name: 'register', meta: { title: 'Join RebbaStudio' }, component: () => import('@/views/auth/RegisterView.vue') },
       { path: 'forgot-password', name: 'forgot-password', meta: { title: 'Forgot Password' }, component: () => import('@/views/auth/ForgotPasswordView.vue') },
@@ -43,6 +45,10 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.hydrate()
+  if (to.name === 'media' || to.name === 'settings') {
+    if (!auth.isSignedIn) return { name: 'login', query: { redirect: to.fullPath } }
+    return true
+  }
   if (to.name !== 'post-project') return true
   if (!auth.isSignedIn) return { name: 'login', query: { redirect: to.fullPath } }
   if (!auth.canHire) return { name: 'projects' }

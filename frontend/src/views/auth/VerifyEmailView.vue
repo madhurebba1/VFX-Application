@@ -13,7 +13,7 @@ const resending = ref(false)
 onMounted(async () => {
   const value = new URLSearchParams(window.location.search).get('status')
   status.value = value === 'verified' || value === 'expired' || value === 'invalid' ? value : 'missing'
-  if (status.value === 'verified' && auth.isSignedIn) {
+  if (status.value === 'verified') {
     try {
       await auth.refresh()
     } catch {
@@ -50,7 +50,7 @@ async function resend() {
         This verification link is invalid. Request a new email from your account.
       </p>
       <p v-else class="mt-3 text-sm leading-6 text-muted">
-        Open the verification link in the email sent when you registered.
+        Open the verification link in the email sent when you registered. Local development writes that message to the Laravel log when mail is set to log.
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
         <AppButton v-if="status === 'verified'" to="/">Continue</AppButton>

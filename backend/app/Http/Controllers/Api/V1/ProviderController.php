@@ -20,7 +20,7 @@ class ProviderController extends Controller
         $providers = User::query()
             ->where('can_provide_services', true)
             ->whereHas('providerProfile')
-            ->with(['providerProfile.category'])
+            ->with(['providerProfile.category', 'mediaAssets'])
             ->when($request->string('q')->toString(), function ($query, string $term) {
                 $query->where(function ($inner) use ($term) {
                     $inner->where('name', 'like', '%'.$term.'%')
@@ -76,7 +76,7 @@ class ProviderController extends Controller
 
     private function findProvider(string $value): User
     {
-        $query = User::query()->where('can_provide_services', true)->with('providerProfile');
+        $query = User::query()->where('can_provide_services', true)->with(['providerProfile', 'mediaAssets']);
 
         $user = ctype_digit($value)
             ? (clone $query)->whereKey($value)->first()
@@ -85,7 +85,7 @@ class ProviderController extends Controller
         $user ??= User::query()
             ->where('can_provide_services', true)
             ->whereHas('providerProfile', fn ($profile) => $profile->where('slug', $value))
-            ->with('providerProfile')
+            ->with(['providerProfile', 'mediaAssets'])
             ->first();
 
         return $user ?? abort(404);

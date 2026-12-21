@@ -17,6 +17,18 @@ class OrganizationResource extends JsonResource
             'location' => $this->location,
             'website' => $this->website,
             'about' => $this->about,
+            'logo_url' => $this->publicImageUrl('studio_logo') ?: $this->publicImageUrl('profile_image'),
+            'cover_url' => $this->publicImageUrl('cover_image'),
+            'portfolio_images' => $this->relationLoaded('mediaAssets')
+                ? $this->mediaAssets
+                    ->filter(fn ($asset) => $asset->category === 'portfolio_image' && $asset->isPubliclyVisible())
+                    ->values()
+                    ->map(fn ($asset) => [
+                        'id' => $asset->id,
+                        'title' => $asset->title ?: 'Portfolio image',
+                        'url' => $asset->publicUrl(),
+                    ])
+                : [],
             'studio_profile' => new StudioProfileResource($this->whenLoaded('studioProfile')),
         ];
     }

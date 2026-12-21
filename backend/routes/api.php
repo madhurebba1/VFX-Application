@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeliverableController;
 use App\Http\Controllers\Api\V1\LegacyCatalogController;
+use App\Http\Controllers\Api\V1\AdminMediaController;
 use App\Http\Controllers\Api\V1\LiveKitController;
+use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PortfolioController;
@@ -37,6 +39,12 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+        Route::get('users/me', [UserController::class, 'me']);
+        Route::put('users/me', [UserController::class, 'updateMe']);
+        Route::put('users/me/password', [UserController::class, 'updatePassword']);
+    });
+
     Route::get('categories', [CategoryController::class, 'index']);
     Route::get('services', [ServiceController::class, 'index']);
     Route::get('services/{service}', [ServiceController::class, 'show']);
@@ -51,11 +59,12 @@ Route::prefix('v1')->group(function () {
     Route::get('projects', [ProjectController::class, 'index']);
     Route::get('projects/{project}', [ProjectController::class, 'show']);
     Route::get('portfolios/{portfolio}', [PortfolioController::class, 'show']);
+    Route::get('providers/{provider}/media', [MediaController::class, 'forProvider']);
+    Route::get('studios/{organization}/media', [MediaController::class, 'forStudio']);
+    Route::get('media/{media}/access', [MediaController::class, 'access'])->name('media.access');
     Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:auth');
 
     Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
-        Route::get('users/me', [UserController::class, 'me']);
-        Route::put('users/me', [UserController::class, 'updateMe']);
         Route::get('users/{user}', [UserController::class, 'show']);
 
         Route::put('provider-profile', [ProviderController::class, 'update'])->middleware('capability:provide');
@@ -101,6 +110,20 @@ Route::prefix('v1')->group(function () {
 
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::patch('notifications/{notification}', [NotificationController::class, 'update']);
+
+        Route::post('media', [MediaController::class, 'store']);
+        Route::get('media/my', [MediaController::class, 'mine']);
+        Route::get('media/{media}', [MediaController::class, 'show']);
+        Route::put('media/{media}', [MediaController::class, 'update']);
+        Route::delete('media/{media}', [MediaController::class, 'destroy']);
+        Route::get('media/{media}/preview', [AdminMediaController::class, 'preview']);
+
+        Route::get('admin/media', [AdminMediaController::class, 'index']);
+        Route::get('admin/media/{media}', [AdminMediaController::class, 'show']);
+        Route::post('admin/media/{media}/approve', [AdminMediaController::class, 'approve']);
+        Route::post('admin/media/{media}/reject', [AdminMediaController::class, 'reject']);
+        Route::post('admin/media/{media}/publish', [AdminMediaController::class, 'publish']);
+        Route::post('admin/media/{media}/remove', [AdminMediaController::class, 'remove']);
 
         Route::post('showreels/playback', [ShowreelController::class, 'playback']);
         Route::post('livekit/token', [LiveKitController::class, 'store']);

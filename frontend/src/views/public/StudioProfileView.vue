@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
 import HireDialog from '@/components/forms/HireDialog.vue'
@@ -12,12 +12,27 @@ import MediaFrame from '@/components/ui/MediaFrame.vue'
 import SkeletonCard from '@/components/ui/SkeletonCard.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
 import { fetchStudioProfile } from '@/services/catalog'
+import { fetchStudioMedia, publishedVideoId, type MediaItem } from '@/services/media'
 import { studioSizeLabel } from '@/utils/format'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
 const { data: studio, loading, error, load } = useAsyncData(() => fetchStudioProfile(slug.value), slug)
 const contactOpen = ref(false)
+const youtubeId = ref<string | null>(null)
+const studioImages = ref<MediaItem[]>([])
+
+watch(slug, async (value) => {
+  youtubeId.value = null
+  studioImages.value = []
+  try {
+    const items = await fetchStudioMedia(value)
+    youtubeId.value = publishedVideoId(items)
+    studioImages.value = items.filter((item) => item.url && (item.category === 'studio_logo' || item.category === 'cover_image' || item.category === 'portfolio_image'))
+  } catch {
+    youtubeId.value = null
+  }
+}, { immediate: true })
 </script>
 
 <template>
@@ -106,7 +121,10 @@ const contactOpen = ref(false)
           </div>
           <aside class="lg:sticky lg:top-24">
             <h2 class="mb-4 text-2xl font-semibold">Showreel</h2>
-            <ShowreelPlayer :poster="studio.showreelPoster" :title="studio.name" />
+            <ShowreelPlayer :poster="studio.showreelPoster" :title="studio.name" :youtube-id="youtubeId" />
+            <div v-if="studioImages.length" class="mt-4 grid grid-cols-2 gap-3">
+              <img v-for="image in studioImages" :key="image.id" :src="image.url || ''" :alt="image.title || studio.name" class="aspect-video rounded-xl object-cover" />
+            </div>
             <p class="mt-4 text-sm text-muted">{{ studio.teamSize }} people on the floor.</p>
           </aside>
         </div>

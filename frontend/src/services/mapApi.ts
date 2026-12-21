@@ -7,6 +7,9 @@ interface ApiOrganization {
   type?: string
   location?: string | null
   about?: string | null
+  logo_url?: string | null
+  cover_url?: string | null
+  portfolio_images?: Array<{ id: number; title: string; url: string | null }>
   studio_profile?: {
     headline?: string | null
     about?: string | null
@@ -29,6 +32,9 @@ interface ApiUser {
   email_verified?: boolean
   title?: string | null
   location?: string | null
+  avatar_url?: string | null
+  cover_url?: string | null
+  portfolio_images?: Array<{ id: number; title: string; url: string | null }>
   provider_profile?: {
     slug: string
     title: string
@@ -67,6 +73,7 @@ interface ApiProject {
   software?: string[]
   deliverables?: string[]
   published_at?: string | null
+  thumbnail_url?: string | null
   category?: { name: string; slug: string } | null
   organization?: { name: string; location?: string | null } | null
   owner?: { name: string } | null
@@ -80,6 +87,20 @@ interface ApiService {
   description: string
   examples?: string[]
   tools?: string[]
+  image_url?: string | null
+  category?: { name: string; slug: string } | null
+}
+
+function portfolioItems(images: Array<{ id: number; title: string; url: string | null }> | undefined) {
+  return (images ?? [])
+    .filter((image) => Boolean(image.url))
+    .map((image) => ({
+      id: String(image.id),
+      title: image.title,
+      category: 'Portfolio',
+      image: image.url ?? '',
+      description: '',
+    }))
 }
 
 const accountTypes: Record<string, AccountType> = {
@@ -122,7 +143,7 @@ export function mapProject(project: ApiProject): Project {
     summary: project.summary,
     overview: project.overview,
     requirements: project.requirements,
-    thumbnail: '',
+    thumbnail: project.thumbnail_url ?? '',
     skills: project.skills ?? [],
     software: project.software ?? [],
     budgetMin: Number(project.budget_min),
@@ -154,8 +175,8 @@ export function mapTalent(user: ApiUser): Talent | null {
     slug: profile.slug,
     name: user.name,
     title: profile.title,
-    avatar: '',
-    cover: '',
+    avatar: user.avatar_url ?? '',
+    cover: user.cover_url ?? '',
     location: profile.location ?? '',
     skills: profile.skills ?? [],
     software: profile.software ?? [],
@@ -164,8 +185,8 @@ export function mapTalent(user: ApiUser): Talent | null {
     availability: profile.availability ?? 'available',
     bio: profile.bio ?? '',
     shortDescription: profile.short_description ?? '',
-    portfolio: [],
-    showreelPoster: '',
+    portfolio: portfolioItems(user.portfolio_images),
+    showreelPoster: user.cover_url ?? '',
     credits: [],
     rating: 0,
     reviewCount: 0,
@@ -182,8 +203,8 @@ export function mapStudio(organization: ApiOrganization): Studio {
     id: String(organization.id),
     slug: organization.slug,
     name: organization.name,
-    mark: '',
-    cover: '',
+    mark: organization.name.slice(0, 2).toUpperCase(),
+    cover: organization.cover_url || organization.logo_url || '',
     location: profile?.location ?? organization.location ?? '',
     specializations: profile?.specializations ?? [],
     teamSize: profile?.team_size ?? 0,
@@ -191,8 +212,8 @@ export function mapStudio(organization: ApiOrganization): Studio {
     founded: profile?.founded ?? '',
     description: profile?.headline ?? '',
     about: profile?.about ?? organization.about ?? '',
-    portfolio: [],
-    showreelPoster: '',
+    portfolio: portfolioItems(organization.portfolio_images),
+    showreelPoster: organization.cover_url ?? '',
     services: profile?.services ?? [],
     featuredProjects: [],
     team: [],
@@ -205,7 +226,7 @@ export function mapService(service: ApiService): ServiceOffering {
     name: service.name,
     summary: service.summary,
     description: service.description,
-    image: '',
+    image: service.image_url ?? '',
     examples: service.examples ?? [],
     tools: service.tools ?? [],
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, Star } from '@lucide/vue'
 import HireDialog from '@/components/forms/HireDialog.vue'
@@ -12,12 +12,27 @@ import MediaFrame from '@/components/ui/MediaFrame.vue'
 import SkeletonCard from '@/components/ui/SkeletonCard.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
 import { fetchTalentProfile } from '@/services/catalog'
+import { fetchProviderMedia, publishedVideoId, type MediaItem } from '@/services/media'
 import { availabilityLabel, formatDate } from '@/utils/format'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
 const { data: person, loading, error, load } = useAsyncData(() => fetchTalentProfile(slug.value), slug)
 const hireOpen = ref(false)
+const youtubeId = ref<string | null>(null)
+const profileImages = ref<MediaItem[]>([])
+
+watch(slug, async (value) => {
+  youtubeId.value = null
+  profileImages.value = []
+  try {
+    const items = await fetchProviderMedia(value)
+    youtubeId.value = publishedVideoId(items)
+    profileImages.value = items.filter((item) => item.category === 'portfolio_image')
+  } catch {
+    youtubeId.value = null
+  }
+}, { immediate: true })
 </script>
 
 <template>
@@ -99,6 +114,9 @@ const hireOpen = ref(false)
             </section>
             <section>
               <h2 class="text-2xl font-semibold">Portfolio gallery</h2>
+              <div v-if="profileImages.length" class="mt-4 grid gap-4 sm:grid-cols-2">
+                <img v-for="image in profileImages" :key="image.id" :src="image.url || ''" :alt="image.title || person.name" class="aspect-video rounded-2xl object-cover" />
+              </div>
               <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <figure v-for="item in person.portfolio" :key="item.id" class="overflow-hidden rounded-2xl border border-line bg-card">
                   <MediaFrame :src="item.image" :alt="item.title" class="aspect-video" />
@@ -140,7 +158,7 @@ const hireOpen = ref(false)
           </div>
           <aside class="lg:sticky lg:top-24">
             <h2 class="mb-4 text-2xl font-semibold">Showreel</h2>
-            <ShowreelPlayer :poster="person.showreelPoster" :title="person.name" />
+            <ShowreelPlayer :poster="person.showreelPoster" :title="person.name" :youtube-id="youtubeId" />
           </aside>
         </div>
       </Container>

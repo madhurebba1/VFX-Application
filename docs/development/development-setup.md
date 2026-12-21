@@ -9,9 +9,9 @@ Checked on this machine on 16 December 2026.
 | Laravel | Laravel 12.77 in `backend/`. |
 | Filament 3 | `filament/filament` v3.3.62. The admin panel is `/admin`. |
 | Sanctum | `laravel/sanctum` v4. |
-| MySQL 8 | Installed. `mysql.exe` reports `Ver 8.0.43`. Windows service `MySQL80` is running. A second service, `MySQL267`, is also running. No application database or user was created. |
+| MySQL 8 | Installed. `mysql.exe` reports `Ver 8.0.43`. Windows service `MySQL80` is running. A second service, `MySQL267`, is also running. Root login without a password was denied, so the `rebbastudio` database was not created in this phase. The SQLite file remains the local backup. |
 | Redis 7 | No Redis service is installed. |
-| Frontend | Present in `frontend/`. It was not modified. |
+| Frontend | Present in `frontend/`. Showreel submission is at `/media`. |
 
 ## What has to be true before `composer create-project`
 
