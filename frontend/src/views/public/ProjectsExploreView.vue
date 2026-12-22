@@ -100,10 +100,10 @@ function reset() {
               <ChoiceList v-model="software" label="Required software" :options="softwareOptions" />
               <ChoiceList v-model="budget" label="Budget" :options="[
                 { value: 'all', label: 'Any budget' },
-                { value: 'under15', label: 'Under $15,000' },
-                { value: 'mid', label: '$15,000 – $40,000' },
-                { value: 'high', label: '$40,000 – $100,000' },
-                { value: 'major', label: '$100,000 and above' },
+                { value: 'under15', label: 'Under ₹15,000' },
+                { value: 'mid', label: '₹15,000 – ₹40,000' },
+                { value: 'high', label: '₹40,000 – ₹100,000' },
+                { value: 'major', label: '₹100,000 and above' },
               ]" />
               <ChoiceList v-model="projectType" label="Project type" :options="[{ value: 'all', label: 'All types' }, ...typeOptions]" />
               <ChoiceList v-model="deadline" label="Deadline" :options="[

@@ -19,12 +19,12 @@ class ProjectPolicy
             return true;
         }
 
-        return $user !== null && $user->managesProject($project);
+        return $user !== null && ($user->isAdmin() || $user->managesProject($project));
     }
 
     public function create(User $user): bool
     {
-        return $user->can_hire || $user->isAdmin();
+        return $user->can_hire;
     }
 
     public function update(User $user, Project $project): bool

@@ -79,8 +79,11 @@ export async function submitProposal(proposal: Proposal): Promise<ApiProposal> {
   const response = await http.post<{ data: ApiProposal }>(`/api/v1/projects/${proposal.projectSlug}/proposals`, {
     role_title: proposal.role,
     letter: proposal.letter,
-    rate: proposal.rate,
+    rate: proposal.rate || null,
+    estimated_cost: proposal.amount,
+    currency: 'INR',
     availability,
+    organization_id: proposal.organizationId ?? undefined,
   })
   return response.data.data
 }
@@ -96,6 +99,7 @@ export async function publishProject(project: Project & { categorySlug: string }
     status: 'open',
     budget_min: project.budgetMin,
     budget_max: project.budgetMax,
+    currency: 'INR',
     deadline: project.deadline,
     shot_count: project.shotCount,
     timeline: project.timeline,
@@ -115,12 +119,17 @@ export interface ApiProposal {
   letter: string
   rate?: string | null
   estimated_cost?: number | null
+  currency?: string | null
+  availability?: string | null
   user?: { id: number; name: string }
   project?: { slug: string }
 }
 
-export async function fetchProjectProposals(slug: string): Promise<ApiProposal[]> {
-  const response = await getOnce<{ data: ApiProposal[] }>(`/api/v1/projects/${slug}/proposals`)
+export async function fetchProjectProposals(slug: string, fresh = false): Promise<ApiProposal[]> {
+  const url = `/api/v1/projects/${slug}/proposals`
+  const response = fresh
+    ? await http.get<{ data: ApiProposal[] }>(url)
+    : await getOnce<{ data: ApiProposal[] }>(url)
   return response.data.data
 }
 
@@ -138,12 +147,20 @@ export interface ApiAssignment {
   id: number
   status: string
   project_id: number
+  agreed_budget?: number | null
+  currency?: string | null
+  accepted_at?: string | null
+  payer?: { user_id?: number | null; organization_id?: number | null; name?: string | null; organization_name?: string | null }
+  payee?: { user_id?: number | null; organization_id?: number | null; type?: string | null; name?: string | null; organization_name?: string | null }
+  terms?: { role_title?: string | null; letter?: string | null; availability?: string | null }
   assignee?: { id: number }
   project?: { slug: string; owner_id?: number; organization_id?: number | null }
 }
 
-export async function fetchMyAssignments(): Promise<ApiAssignment[]> {
-  const response = await getOnce<{ data: ApiAssignment[] }>('/api/v1/assignments')
+export async function fetchMyAssignments(fresh = false): Promise<ApiAssignment[]> {
+  const response = fresh
+    ? await http.get<{ data: ApiAssignment[] }>('/api/v1/assignments')
+    : await getOnce<{ data: ApiAssignment[] }>('/api/v1/assignments')
   return response.data.data
 }
 

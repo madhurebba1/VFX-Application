@@ -18,7 +18,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
           RebbaStudio is a VFX freelancing marketplace. It connects freelancers, independent teams, registered studios, and production companies that need modelling, animation, compositing, FX, environments, and finishing. It is not a general board with a film category added on.
         </p>
         <p class="mt-4 text-base leading-8 text-muted">
-          This website is the public frontend. Accounts, proposals, and messages are demonstrated here so the product can be reviewed before the Laravel API, admin panel, and media services are connected.
+          The public site uses the RebbaStudio API for accounts, profiles, project listings, and proposals. Showreel publication, object storage, protected playback, and live calling depend on the services configured for that deployment.
         </p>
       </section>
       <section class="grid gap-4 md:grid-cols-2">

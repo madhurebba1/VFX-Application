@@ -31,7 +31,7 @@ class RegistrationService
 
         [$canHire, $canProvide] = $this->capabilities($accountType, $data);
 
-        return DB::transaction(function () use ($data, $accountType, $canHire, $canProvide) {
+        $user = DB::transaction(function () use ($data, $accountType, $canHire, $canProvide) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -84,10 +84,16 @@ class RegistrationService
                 ]);
             }
 
-            $user->sendEmailVerificationNotification();
-
-            return $user->load(['providerProfile', 'organizations']);
+            return $user->load(['providerProfile', 'organizations', 'mediaAssets']);
         });
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        return $user;
     }
 
     /**

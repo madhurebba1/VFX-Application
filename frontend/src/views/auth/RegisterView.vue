@@ -95,7 +95,7 @@ async function submit() {
     }, remember.value)
     ui.notify(next.emailVerified
       ? 'Account created.'
-      : 'Account created. Verify your email before posting a project or sending a proposal.')
+      : 'Account created. Check your email for a verification link. If it does not arrive, sign in and resend it.')
     void router.push(next.capabilities.includes('hire') && !next.capabilities.includes('provide') ? '/post-project' : '/talent')
   } catch (cause) {
     const fields = apiFieldErrors(cause)
@@ -186,7 +186,7 @@ async function submit() {
           />
           <AppField v-if="accountType === 'production'" v-model="form.website" label="Website" placeholder="https://" hint="Optional." />
           <AppField v-model="form.email" label="Email" type="email" required :error="errors.email" autocomplete="email" />
-          <AppField v-model="form.password" label="Password" type="password" required :error="errors.password" autocomplete="new-password" hint="At least 8 characters. Not stored in this preview." />
+          <AppField v-model="form.password" label="Password" type="password" required :error="errors.password" autocomplete="new-password" hint="At least 8 characters." />
           <AppField v-model="form.confirm" label="Confirm password" type="password" required :error="errors.confirm" autocomplete="new-password" />
           <label class="inline-flex items-center gap-2 text-sm">
             <input v-model="remember" type="checkbox" class="size-4 accent-violet-500" />

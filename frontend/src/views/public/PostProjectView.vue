@@ -92,6 +92,7 @@ async function submit() {
       software: splitList(form.software),
       budgetMin: Number(form.budgetMin),
       budgetMax: Number(form.budgetMax),
+      currency: 'INR',
       deadline: form.deadline,
       postedAt: '',
       projectType: form.projectType as ProjectType,
@@ -145,8 +146,8 @@ async function submit() {
         <AppField v-model="form.skills" label="Required skills" required :error="errors.skills" placeholder="Comma-separated" />
         <AppField v-model="form.software" label="Software requirements" required :error="errors.software" placeholder="Nuke, Houdini" />
         <div class="grid gap-5 sm:grid-cols-2">
-          <AppField v-model="form.budgetMin" label="Budget minimum (USD)" type="number" required :error="errors.budgetMin" />
-          <AppField v-model="form.budgetMax" label="Budget maximum (USD)" type="number" required :error="errors.budgetMax" />
+          <AppField v-model="form.budgetMin" label="Estimated budget minimum (INR)" type="number" required :error="errors.budgetMin" />
+          <AppField v-model="form.budgetMax" label="Estimated budget maximum (INR)" type="number" required :error="errors.budgetMax" />
         </div>
         <div class="grid gap-5 sm:grid-cols-3">
           <AppField v-model="form.deadline" label="Deadline" type="date" required :error="errors.deadline" />

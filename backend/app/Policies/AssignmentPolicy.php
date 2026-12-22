@@ -15,8 +15,10 @@ class AssignmentPolicy
     public function view(User $user, Assignment $assignment): bool
     {
         return $user->isAdmin()
+            || $user->isFinanceAdmin()
             || $user->id === $assignment->assignee_user_id
-            || $user->managesProject($assignment->project);
+            || $user->managesProject($assignment->project)
+            || $user->managesOrganization($assignment->payeeOrganization);
     }
 
     public function update(User $user, Assignment $assignment): bool
@@ -26,6 +28,16 @@ class AssignmentPolicy
 
     public function deliver(User $user, Assignment $assignment): bool
     {
-        return $user->id === $assignment->assignee_user_id || $user->isAdmin();
+        return $user->id === $assignment->assignee_user_id;
+    }
+
+    public function delete(User $user, Assignment $assignment): bool
+    {
+        return false;
+    }
+
+    public function deleteAny(User $user): bool
+    {
+        return false;
     }
 }

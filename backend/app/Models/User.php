@@ -49,7 +49,13 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'status' => UserStatus::class,
             'can_hire' => 'boolean',
             'can_provide_services' => 'boolean',
+            'finance_admin' => 'boolean',
         ];
+    }
+
+    public function isFinanceAdmin(): bool
+    {
+        return $this->finance_admin === true && $this->status === UserStatus::Active;
     }
 
     public function canAccessPanel(Panel $panel): bool
@@ -131,10 +137,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     public function managedOrganizationIds(): array
     {
-        if ($this->isAdmin()) {
-            return Organization::query()->pluck('id')->all();
-        }
-
         return $this->memberships()
             ->whereIn('role', [OrganizationRole::Owner->value, OrganizationRole::Admin->value])
             ->pluck('organization_id')
@@ -148,10 +150,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             return false;
         }
 
-        if ($this->isAdmin()) {
-            return true;
-        }
-
         return $this->memberships()
             ->where('organization_id', $organization->id)
             ->whereIn('role', [OrganizationRole::Owner->value, OrganizationRole::Admin->value])
@@ -160,10 +158,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function managesProject(Project $project): bool
     {
-        if ($this->isAdmin()) {
-            return true;
-        }
-
         if ($this->id === $project->owner_user_id) {
             return true;
         }

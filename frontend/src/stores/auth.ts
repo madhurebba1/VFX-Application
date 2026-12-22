@@ -24,6 +24,12 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(USER_KEY, JSON.stringify(next))
   }
 
+  function acceptSession(next: DemoUser, remember: boolean) {
+    rememberUser(next, remember)
+    ready.value = true
+    hydration = Promise.resolve()
+  }
+
   async function login(email: string, password: string, remember: boolean) {
     const response = await http.post<{ data: { token: string; user: Parameters<typeof mapUser>[0] } }>('/api/v1/auth/login', {
       email,
@@ -31,8 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
     })
     storeToken(response.data.data.token, remember)
     const next = mapUser(response.data.data.user)
-    rememberUser(next, remember)
-    hydration = null
+    acceptSession(next, remember)
     return next
   }
 
@@ -54,8 +59,7 @@ export const useAuthStore = defineStore('auth', () => {
     const response = await http.post<{ data: { token: string; user: Parameters<typeof mapUser>[0] } }>('/api/v1/auth/register', payload)
     storeToken(response.data.data.token, remember)
     const next = mapUser(response.data.data.user)
-    rememberUser(next, remember)
-    hydration = null
+    acceptSession(next, remember)
     return next
   }
 

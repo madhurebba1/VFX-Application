@@ -21,9 +21,10 @@ class ProposalResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\TextInput::make('role_title'),
+            Forms\Components\TextInput::make('role_title')->disabled()->dehydrated(false),
             Forms\Components\TextInput::make('status'),
-            Forms\Components\TextInput::make('rate'),
+            Forms\Components\TextInput::make('rate')->disabled()->dehydrated(false),
+            Forms\Components\TextInput::make('currency')->disabled()->dehydrated(false),
         ]);
     }
 

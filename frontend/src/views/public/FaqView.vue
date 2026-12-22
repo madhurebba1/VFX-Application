@@ -17,7 +17,7 @@ function toggle(question: string) {
     <PageHeader
       eyebrow="Questions"
       title="FAQ"
-      text="How the marketplace is meant to work, and what this frontend preview does today."
+      text="How the marketplace works, and which services still depend on deployment configuration."
     />
     <Container class="max-w-3xl py-12 md:py-16">
       <div class="divide-y divide-line rounded-2xl border border-line bg-card">

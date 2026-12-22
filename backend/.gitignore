@@ -24,3 +24,11 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Laravel
+/backend/vendor/
+/backend/storage/*.key

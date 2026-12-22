@@ -27,7 +27,7 @@ async function resend() {
   resending.value = true
   try {
     await auth.resendVerification()
-    ui.notify('Verification email sent.')
+    ui.notify('Verification email queued. If it does not arrive, resend it from this page.')
   } catch (cause) {
     ui.notify(apiError(cause), 'error')
   } finally {
@@ -50,7 +50,7 @@ async function resend() {
         This verification link is invalid. Request a new email from your account.
       </p>
       <p v-else class="mt-3 text-sm leading-6 text-muted">
-        Open the verification link in the email sent when you registered. Local development writes that message to the Laravel log when mail is set to log.
+        Open the verification link from the email sent after registration. If the message does not arrive, sign in and resend it. Local development writes that message to the Laravel log when mail is set to log, and a queue worker must be running when the queue driver is database.
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
         <AppButton v-if="status === 'verified'" to="/">Continue</AppButton>

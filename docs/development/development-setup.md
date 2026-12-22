@@ -21,7 +21,7 @@ Checked on this machine on 16 December 2026.
 4. A MySQL 8 database, created locally, for example `rebbastudio`.
 5. Redis 7 listening on `127.0.0.1:6379` when queue, cache, or session drivers are switched to `redis`. Until Redis exists, local `.env` should keep `CACHE_STORE=database`, `QUEUE_CONNECTION=database`, and `SESSION_DRIVER=database`.
 
-Do not commit `.env`. Do not put database passwords, `APP_KEY`, S3 keys, Bunny keys, or LiveKit keys in documentation or in git.
+Do not commit `.env`. Do not put database passwords, `APP_KEY`, SMTP credentials, S3 keys, Bunny keys, or LiveKit keys in documentation or in git.
 
 ## Commands after the runtime exists
 
@@ -73,3 +73,34 @@ LIVEKIT_API_SECRET=
 Migrations, models, policies, `/api/v1` routes, Filament resources, and PHPUnit coverage are in `backend/`. Setup commands for this machine are in `backend/README.md`. `canAccessPanel` allows only an active `admin` account.
 
 The Vue app keeps using its preview storage until `VITE_API_BASE_URL` points at this API. Do not change `frontend/` as part of backend setup.
+
+## SMTP and the queue worker
+
+Verification mail is queued. `QUEUE_CONNECTION=database` must stay in place, and a worker must run or the message remains in the `jobs` table.
+
+Copy `backend/.env.example` to `backend/.env`. The example uses SMTP placeholders with empty credentials:
+
+```
+MAIL_MAILER=smtp
+MAIL_SCHEME=
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=noreply@example.com
+MAIL_FROM_NAME="${APP_NAME}"
+MAIL_TIMEOUT=15
+QUEUE_CONNECTION=database
+```
+
+The project owner enters the real SMTP host, username, and password in the local `.env` only, and replaces the placeholder from address with the address of that SMTP account. Port 587 uses STARTTLS. Port 465 needs `MAIL_SCHEME=smtps`. Empty credentials cannot deliver mail. Failed SMTP attempts land in `failed_jobs`, and the account stays unverified.
+
+Start the API, then start the worker in a second terminal from `backend/`:
+
+```powershell
+$php = "$env:LOCALAPPDATA\Programs\php-8.3.37\php.exe"
+& $php artisan serve
+& $php artisan queue:work
+```
+
+After credentials are saved, register with an inbox you control. Confirm the verification message arrives, then open the signed link. The link expires after 60 minutes. Queuing the job does not mark the email as delivered and does not verify the account.

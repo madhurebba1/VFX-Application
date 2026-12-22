@@ -44,7 +44,7 @@ watch(slug, async (value) => {
       </EmptyState>
     </Container>
     <Container v-else-if="!studio" class="py-16">
-      <EmptyState title="Studio not found" text="That facility is not in the preview directory.">
+      <EmptyState title="Studio not found" text="That facility is not in the studio directory.">
         <AppButton to="/studios">Explore Studios</AppButton>
       </EmptyState>
     </Container>

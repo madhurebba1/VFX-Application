@@ -18,12 +18,15 @@ class AssignmentController extends Controller
         $user = $request->user();
         $assignments = Assignment::query()
             ->with(['project.category', 'assignee.providerProfile'])
-            ->where(function ($query) use ($user) {
-                $query->where('assignee_user_id', $user->id)
-                    ->orWhereHas('project', function ($project) use ($user) {
-                        $project->where('owner_user_id', $user->id)
-                            ->orWhereIn('organization_id', $user->managedOrganizationIds());
-                    });
+            ->when(! $user->isAdmin() && ! $user->isFinanceAdmin(), function ($query) use ($user) {
+                $query->where(function ($visible) use ($user) {
+                    $visible->where('assignee_user_id', $user->id)
+                        ->orWhereIn('payee_organization_id', $user->managedOrganizationIds())
+                        ->orWhereHas('project', function ($project) use ($user) {
+                            $project->where('owner_user_id', $user->id)
+                                ->orWhereIn('organization_id', $user->managedOrganizationIds());
+                        });
+                });
             })
             ->latest()
             ->paginate(min($request->integer('per_page', 15), 50));

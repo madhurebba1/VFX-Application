@@ -8,6 +8,7 @@ use App\Models\MediaPublication;
 use App\Models\ProviderProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -180,7 +181,25 @@ class MediaWorkflowTest extends TestCase
         $this->actingAs($owner)->postJson('/api/v1/media', [
             'source_type' => 'external_youtube',
             'youtube_url' => 'https://www.youtube.com/watch?v=abcdefghijk',
-        ])->assertStatus(422);
+        ])->assertStatus(422)
+            ->assertJsonPath('errors.youtube_url.0', 'This YouTube video is not accessible or cannot be embedded.');
+    }
+
+    public function test_youtube_transport_failure_hides_the_transport_error(): void
+    {
+        Http::fake(function () {
+            throw new ConnectionException('cURL error 60: SSL certificate problem');
+        });
+
+        $owner = User::factory()->create();
+        $response = $this->actingAs($owner)->postJson('/api/v1/media', [
+            'source_type' => 'external_youtube',
+            'youtube_url' => 'https://www.youtube.com/watch?v=abcdefghijk',
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringNotContainsString('cURL', (string) $response->json('errors.youtube_url.0'));
+        $this->assertSame('YouTube could not be reached to confirm this video. Try again in a moment.', $response->json('errors.youtube_url.0'));
     }
 
     public function test_rebba_upload_review_publication_and_removal(): void

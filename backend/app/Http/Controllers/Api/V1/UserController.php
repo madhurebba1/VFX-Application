@@ -53,6 +53,15 @@ class UserController extends Controller
         $user = $request->user();
         $user->forceFill(['password' => $data['password']])->save();
 
+        $currentToken = $user->currentAccessToken();
+        $currentTokenId = $currentToken instanceof \Laravel\Sanctum\PersonalAccessToken
+            ? $currentToken->getKey()
+            : null;
+
+        $user->tokens()
+            ->when($currentTokenId, fn ($tokens) => $tokens->whereKeyNot($currentTokenId))
+            ->delete();
+
         return response()->json([
             'data' => null,
             'message' => 'Password updated.',

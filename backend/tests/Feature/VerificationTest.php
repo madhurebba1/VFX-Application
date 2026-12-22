@@ -14,6 +14,7 @@ use App\Models\Proposal;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
 use App\Notifications\VerifyEmailNotification;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use App\Services\AssignmentService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -319,7 +320,7 @@ class VerificationTest extends TestCase
             'status' => 'open',
             'budget_min' => 800000,
             'budget_max' => 1200000,
-            'currency' => 'USD',
+            'currency' => 'INR',
             'shot_count' => 4,
             'deadline' => now()->addMonth()->toDateString(),
             'published_at' => now(),
@@ -331,6 +332,8 @@ class VerificationTest extends TestCase
             'role_title' => 'Compositor',
             'letter' => 'I can finish the sequence with consistent grain.',
             'estimated_cost' => 500000,
+            'currency' => 'INR',
+            'payee_type' => 'freelancer',
             'availability' => 'available',
         ]);
 
@@ -415,6 +418,7 @@ class VerificationTest extends TestCase
         ])->assertCreated();
 
         $user = User::query()->where('email', 'ivy.chen@example.com')->firstOrFail();
+        $this->assertInstanceOf(ShouldQueue::class, new VerifyEmailNotification);
         Notification::assertSentTo($user, VerifyEmailNotification::class);
         $this->assertNull($user->email_verified_at);
 

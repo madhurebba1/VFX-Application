@@ -1,23 +1,27 @@
 import type { Availability, ProjectType, StudioSize } from '@/types'
 
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
-
 const dates = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
 })
 
-export function formatMoney(value: number): string {
-  return money.format(value)
+export function formatMoney(value: number, currency: string): string {
+  const code = currency.trim().toUpperCase()
+  if (code === 'INR' || code === 'USD') {
+    return new Intl.NumberFormat(code === 'INR' ? 'en-IN' : 'en-US', {
+      style: 'currency',
+      currency: code,
+      maximumFractionDigits: 0,
+    }).format(value)
+  }
+
+  const amount = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value)
+  return code ? `${code} ${amount}` : amount
 }
 
-export function formatBudget(min: number, max: number): string {
-  return `${formatMoney(min)} – ${formatMoney(max)}`
+export function formatBudget(min: number, max: number, currency: string): string {
+  return `${formatMoney(min, currency)} – ${formatMoney(max, currency)}`
 }
 
 export function formatDate(iso: string): string {

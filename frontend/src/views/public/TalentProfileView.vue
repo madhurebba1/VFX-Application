@@ -46,7 +46,7 @@ watch(slug, async (value) => {
       </EmptyState>
     </Container>
     <Container v-else-if="!person" class="py-16">
-      <EmptyState title="Artist not found" text="That profile is not in the preview roster.">
+      <EmptyState title="Artist not found" text="That profile is not in the talent directory.">
         <AppButton to="/talent">Explore Talent</AppButton>
       </EmptyState>
     </Container>
@@ -130,7 +130,7 @@ watch(slug, async (value) => {
             </section>
             <section>
               <h2 class="text-2xl font-semibold">Completed projects</h2>
-              <p class="mt-2 text-sm text-muted">Sample credits for this preview.</p>
+              <p class="mt-2 text-sm text-muted">Completed project credits appear here when they are published on this profile.</p>
               <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <article v-for="credit in person.credits" :key="credit.id" class="overflow-hidden rounded-2xl border border-line bg-card">
                   <MediaFrame :src="credit.image" :alt="credit.title" class="aspect-video" />
@@ -143,11 +143,11 @@ watch(slug, async (value) => {
             </section>
             <section>
               <h2 class="text-2xl font-semibold">Reviews</h2>
-              <p class="mt-2 text-sm text-muted">Sample reviews for presentation.</p>
+              <p class="mt-2 text-sm text-muted">Reviews appear here after a completed assignment is reviewed.</p>
               <div class="mt-4 space-y-4">
                 <article v-for="review in person.reviews" :key="review.id" class="rounded-2xl border border-line bg-card p-5">
                   <div class="flex items-center justify-between gap-3">
-                    <AppBadge tone="warn">Sample</AppBadge>
+                    <AppBadge>Review</AppBadge>
                     <span class="inline-flex items-center gap-1 text-sm"><Star class="size-3.5 fill-ice text-ice" /> {{ review.rating.toFixed(1) }}</span>
                   </div>
                   <p class="mt-3 text-sm leading-7">“{{ review.quote }}”</p>

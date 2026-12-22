@@ -101,7 +101,7 @@ function reset() {
           <div v-if="loading" class="mt-6 grid gap-5 lg:grid-cols-2">
             <SkeletonCard v-for="index in 4" :key="index" />
           </div>
-          <EmptyState v-else-if="filtered.length === 0" class="mt-6" title="No studios match" text="Reset the filters to see the full facility roster in this preview.">
+          <EmptyState v-else-if="filtered.length === 0" class="mt-6" title="No studios match" text="Reset the filters to see the full facility roster.">
             <button type="button" class="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white" @click="reset">Clear filters</button>
           </EmptyState>
           <div v-else class="mt-6" :class="view === 'grid' ? 'grid gap-5 lg:grid-cols-2' : 'flex flex-col gap-5'">

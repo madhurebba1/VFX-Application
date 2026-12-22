@@ -54,7 +54,7 @@ const activeProposal = computed(() => mine.value && mine.value.status !== 'decli
     <EmptyState v-else-if="error" class="mt-8" title="The project could not be loaded" :text="error">
       <button type="button" class="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white" @click="load">Try again</button>
     </EmptyState>
-    <EmptyState v-else-if="!project" class="mt-8" title="This project is not on the board" text="It may have been removed from the preview data.">
+    <EmptyState v-else-if="!project" class="mt-8" title="This project is not on the board" text="It may have been removed from the project board.">
       <AppButton to="/projects">Browse projects</AppButton>
     </EmptyState>
 
@@ -116,8 +116,8 @@ const activeProposal = computed(() => mine.value && mine.value.status !== 'decli
 
       <aside class="space-y-4 lg:sticky lg:top-24">
         <div class="rounded-2xl border border-line bg-card p-5">
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Budget</p>
-          <p class="mt-2 text-2xl font-semibold">{{ formatBudget(project.budgetMin, project.budgetMax) }}</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Estimated budget</p>
+          <p class="mt-2 text-2xl font-semibold">{{ formatBudget(project.budgetMin, project.budgetMax, project.currency) }}</p>
           <dl class="mt-5 space-y-3 text-sm">
             <div class="flex justify-between gap-4"><dt class="text-muted">Deadline</dt><dd>{{ formatDate(project.deadline) }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-muted">Timeline</dt><dd class="text-right">{{ project.timeline }}</dd></div>
@@ -132,8 +132,10 @@ const activeProposal = computed(() => mine.value && mine.value.status !== 'decli
         </div>
         <ProjectManagePanel
           :project-slug="slug"
+          :project-title="project.title"
           :owner-id="project.ownerId"
           :organization-id="project.organizationId"
+          :estimated-budget="formatBudget(project.budgetMin, project.budgetMax, project.currency)"
         />
         <div class="rounded-2xl border border-line bg-panel p-5">
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Organization</p>
@@ -147,13 +149,14 @@ const activeProposal = computed(() => mine.value && mine.value.status !== 'decli
       :open="proposalOpen"
       :project-slug="slug"
       :project-title="project?.title ?? 'Project'"
+      :estimated-budget="project ? formatBudget(project.budgetMin, project.budgetMax, project.currency) : ''"
       :current="mine"
       @close="proposalOpen = false"
       @submitted="mine = $event"
     />
     <AppModal :open="Boolean(attachment)" :title="attachment?.name ?? 'Attachment'" @close="attachment = null">
       <p class="text-sm leading-6 text-muted">
-        Preview of a {{ attachment?.kind.toLowerCase() }} attached to this listing. File bytes are not hosted in the frontend preview. Production storage is planned on S3 or Wasabi.
+        This {{ attachment?.kind.toLowerCase() }} is attached to the listing. Private file download is limited to accounts authorized for the project.
       </p>
       <AppButton class="mt-5" type="button" variant="secondary" @click="attachment = null">Close preview</AppButton>
     </AppModal>

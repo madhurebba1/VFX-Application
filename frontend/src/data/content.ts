@@ -84,17 +84,17 @@ export const faq: FaqItem[] = [
   {
     question: 'How are showreels handled?',
     answer:
-      'Profiles include a showreel player. In production, protected playback is planned through Bunny Stream DRM. This preview plays a local demonstration of that player.',
+      'A provider can submit an existing YouTube link or upload a video for admin review. A showreel appears on the public profile only after it is approved. Protected Bunny Stream playback is used only when that service is configured.',
   },
   {
     question: 'Is this website a live marketplace?',
     answer:
-      'This release is the public frontend. Accounts, contact messages, project posts, and proposals are demonstrated in the browser. Laravel, Filament, MySQL, Redis, media storage, Bunny Stream, and LiveKit are the planned services behind it.',
+      'The site uses the RebbaStudio API for accounts, profiles, project listings, and proposals. Inbox email, object storage, Bunny Stream, and LiveKit work only after those services are configured for the deployment.',
   },
   {
-    question: 'How do proposals work in this preview?',
+    question: 'How do proposals work?',
     answer:
-      'Submit a proposal from a project page. The preview stores it in this browser and confirms the submission. A connected API will be the place those proposals are delivered.',
+      'A verified provider submits a proposal from a project page. The hiring account can review that proposal and accept it. Acceptance creates an assignment for the selected provider.',
   },
 ]
 

@@ -45,7 +45,7 @@ class ProjectService
                 'status' => $status,
                 'budget_min' => Money::dollarsToMinor($data['budget_min']),
                 'budget_max' => Money::dollarsToMinor($data['budget_max']),
-                'currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
+                'currency' => 'INR',
                 'deadline' => $data['deadline'] ?? null,
                 'shot_count' => $data['shot_count'] ?? null,
                 'timeline' => $data['timeline'] ?? null,

@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AssignmentController;
+use App\Http\Controllers\Api\V1\CheckoutController;
+use App\Http\Controllers\Api\V1\FinancePaymentController;
+use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\PaymentWebhookController;
+use App\Http\Controllers\Api\V1\SellerAccountController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ContactController;
@@ -63,6 +68,7 @@ Route::prefix('v1')->group(function () {
     Route::get('studios/{organization}/media', [MediaController::class, 'forStudio']);
     Route::get('media/{media}/access', [MediaController::class, 'access'])->name('media.access');
     Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:auth');
+    Route::post('webhooks/payments/{provider}', [PaymentWebhookController::class, 'store']);
 
     Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
         Route::get('users/{user}', [UserController::class, 'show']);
@@ -96,6 +102,19 @@ Route::prefix('v1')->group(function () {
         Route::patch('assignments/{assignment}', [AssignmentController::class, 'update']);
         Route::post('assignments/{assignment}/deliverables', [DeliverableController::class, 'store']);
         Route::get('assignments/{assignment}/deliverables', [DeliverableController::class, 'index']);
+        Route::post('assignments/{assignment}/checkout', [CheckoutController::class, 'store']);
+        Route::post('payment-intents/{paymentIntent}/confirm', [CheckoutController::class, 'confirm']);
+        Route::get('payments/{payment}', [PaymentController::class, 'show']);
+        Route::patch('payments/{payment}/capture', [PaymentController::class, 'markCaptured']);
+        Route::post('payments/{payment}/refunds', [PaymentController::class, 'refund']);
+        Route::post('payments/{payment}/disputes', [PaymentController::class, 'dispute']);
+        Route::post('disputes/{dispute}/resolve', [PaymentController::class, 'resolveDispute']);
+        Route::post('seller-accounts', [SellerAccountController::class, 'store']);
+        Route::post('seller-accounts/{sellerAccount}/simulate', [SellerAccountController::class, 'simulate']);
+        Route::post('finance/commission-rules', [FinancePaymentController::class, 'storeCommissionRule']);
+        Route::post('finance/transfers/{sellerTransfer}/retry', [FinancePaymentController::class, 'retryTransfer']);
+        Route::post('finance/transfers/{sellerTransfer}/release', [FinancePaymentController::class, 'releaseTransfer']);
+        Route::post('finance/payouts', [FinancePaymentController::class, 'settle']);
         Route::patch('deliverables/{deliverable}', [DeliverableController::class, 'review']);
         Route::get('deliverables/{deliverable}/download', [DeliverableController::class, 'download']);
 

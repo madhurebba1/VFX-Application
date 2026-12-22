@@ -76,6 +76,20 @@ class AccountAndMediaDisplayTest extends TestCase
 
         $this->assertTrue(Hash::check('newpassword1', $user->fresh()->password));
 
+        $kept = $user->createToken('kept')->plainTextToken;
+        $revoked = $user->createToken('revoked')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$kept)
+            ->putJson('/api/v1/users/me/password', [
+                'current_password' => 'newpassword1',
+                'password' => 'newerpass1',
+                'password_confirmation' => 'newerpass1',
+            ])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$kept)->getJson('/api/v1/users/me')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$revoked)->getJson('/api/v1/users/me')->assertUnauthorized();
+
         $this->actingAs($user)->getJson('/api/v1/users/'.$other->id)->assertForbidden();
         $this->actingAs($user)->putJson('/api/v1/users/me', [
             'email' => 'changed@example.com',

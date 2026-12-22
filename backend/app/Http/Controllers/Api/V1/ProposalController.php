@@ -72,6 +72,7 @@ class ProposalController extends Controller
         $status = ProposalStatus::from($request->string('status')->toString());
 
         if ($status === ProposalStatus::Accepted) {
+            $this->authorize('accept', $proposal);
             $assignment = $assignments->accept($proposal, $request->user());
 
             return response()->json([

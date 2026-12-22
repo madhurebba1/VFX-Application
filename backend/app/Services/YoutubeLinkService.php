@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class YoutubeLinkService
@@ -30,10 +32,27 @@ class YoutubeLinkService
      */
     public function verify(string $videoId): array
     {
-        $response = Http::timeout(8)->get('https://www.youtube.com/oembed', [
-            'url' => 'https://www.youtube.com/watch?v='.$videoId,
-            'format' => 'json',
-        ]);
+        try {
+            $request = Http::timeout(8);
+            $caBundle = $this->caBundle();
+            if ($caBundle !== null) {
+                $request = $request->withOptions(['verify' => $caBundle]);
+            }
+
+            $response = $request->get('https://www.youtube.com/oembed', [
+                'url' => 'https://www.youtube.com/watch?v='.$videoId,
+                'format' => 'json',
+            ]);
+        } catch (ConnectionException $exception) {
+            Log::warning('YouTube oEmbed request failed.', [
+                'video_id' => $videoId,
+                'reason' => $exception->getMessage(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'youtube_url' => ['YouTube could not be reached to confirm this video. Try again in a moment.'],
+            ]);
+        }
 
         if (! $response->successful()) {
             throw ValidationException::withMessages([
@@ -52,5 +71,22 @@ class YoutubeLinkService
             'channel_id' => $channelId,
             'title' => $response->json('title'),
         ];
+    }
+
+    private function caBundle(): ?string
+    {
+        $candidates = [
+            ini_get('curl.cainfo'),
+            ini_get('openssl.cafile'),
+            resource_path('certs/cacert.pem'),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_string($path) && $path !== '' && is_file($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 }

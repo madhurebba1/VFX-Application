@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -23,8 +24,8 @@ class UpdateProjectRequest extends FormRequest
             'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
             'category' => ['sometimes', 'string', 'exists:categories,slug'],
             'project_type' => ['sometimes', Rule::in(['feature', 'commercial', 'episodic', 'game', 'short'])],
-            'budget_min' => ['sometimes', 'numeric', 'min:1'],
-            'budget_max' => ['sometimes', 'numeric', 'min:1'],
+            'budget_min' => ['sometimes', 'integer', 'min:1', 'max:'.Money::MAX_MAJOR],
+            'budget_max' => ['sometimes', 'integer', 'min:1', 'max:'.Money::MAX_MAJOR],
             'deadline' => ['sometimes', 'nullable', 'date'],
             'shot_count' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'timeline' => ['sometimes', 'nullable', 'string', 'max:160'],
@@ -42,7 +43,7 @@ class UpdateProjectRequest extends FormRequest
         $validator->after(function (Validator $validator): void {
             $min = $this->input('budget_min');
             $max = $this->input('budget_max');
-            if ($min !== null && $max !== null && (float) $max < (float) $min) {
+            if ($min !== null && $max !== null && (int) $max < (int) $min) {
                 $validator->errors()->add('budget_max', 'The maximum budget must be at least the minimum.');
             }
         });

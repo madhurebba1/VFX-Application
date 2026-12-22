@@ -108,6 +108,7 @@ export interface Project {
   software: string[]
   budgetMin: number
   budgetMax: number
+  currency: string
   deadline: string
   postedAt: string
   projectType: ProjectType
@@ -170,6 +171,9 @@ export interface Proposal {
   role: string
   letter: string
   rate: string
+  amount: number
+  currency: string
+  organizationId?: number | null
   availability: string
   submittedAt: string
 }

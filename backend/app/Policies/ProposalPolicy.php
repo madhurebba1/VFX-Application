@@ -32,8 +32,13 @@ class ProposalPolicy
 
     public function updateStatus(User $user, Proposal $proposal): bool
     {
-        return $user->isAdmin()
-            || $user->id === $proposal->user_id
+        return $user->id === $proposal->user_id
             || $user->managesProject($proposal->project);
+    }
+
+    public function accept(User $user, Proposal $proposal): bool
+    {
+        return $user->id !== $proposal->user_id
+            && $user->managesProject($proposal->project);
     }
 }

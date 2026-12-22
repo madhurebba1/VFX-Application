@@ -17,7 +17,7 @@ class EnsureCapability
             default => false,
         };
 
-        if (! $allowed && ! $user?->isAdmin()) {
+        if (! $allowed) {
             abort(403, 'Your account does not have this capability.');
         }
 

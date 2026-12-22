@@ -36,7 +36,7 @@ withDefaults(defineProps<{
         <li v-for="skill in project.skills.slice(0, 3)" :key="skill" class="rounded-full bg-ink px-2.5 py-1 text-xs text-muted">{{ skill }}</li>
       </ul>
       <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span>{{ formatBudget(project.budgetMin, project.budgetMax) }}</span>
+        <span>{{ formatBudget(project.budgetMin, project.budgetMax, project.currency) }}</span>
         <span class="text-muted">Due {{ formatDate(project.deadline) }}</span>
       </div>
       <p v-if="layout === 'list'" class="mt-3 text-sm text-muted">

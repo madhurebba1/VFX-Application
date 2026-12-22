@@ -53,7 +53,7 @@ import { footerCompany, footerExplore } from '@/data/navigation'
     <div class="border-t border-line">
       <Container class="flex flex-col gap-2 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>© {{ new Date().getFullYear() }} RebbaStudio. Create Beyond Reality.</p>
-        <p>Preview interface for product demonstration.</p>
+        <p>VFX marketplace for talent, studios, and productions.</p>
       </Container>
     </div>
   </footer>

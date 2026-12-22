@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\PayeeType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProposalStatus;
 use App\Exceptions\ConflictException;
+use App\Models\Organization;
 use App\Models\Portfolio;
 use App\Models\Project;
 use App\Models\Proposal;
@@ -47,14 +49,19 @@ class ProposalService
                 throw new ConflictException('You already have an active proposal on this project.');
             }
 
+            $payee = $this->payee($locked, $provider, $data);
+
             $proposal = Proposal::create([
                 'project_id' => $locked->id,
                 'user_id' => $provider->id,
+                'payee_type' => $payee['payee_type'],
+                'payee_organization_id' => $payee['payee_organization_id'],
                 'status' => ProposalStatus::Submitted,
                 'role_title' => $data['role_title'],
                 'letter' => $data['letter'],
                 'rate' => $data['rate'] ?? null,
-                'estimated_cost' => isset($data['estimated_cost']) ? Money::dollarsToMinor($data['estimated_cost']) : null,
+                'estimated_cost' => Money::majorToMinor($data['estimated_cost']),
+                'currency' => 'INR',
                 'estimated_days' => $data['estimated_days'] ?? null,
                 'availability' => $data['availability'],
             ]);
@@ -120,5 +127,45 @@ class ProposalService
 
             return $locked->refresh()->load(['user.providerProfile', 'project']);
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{payee_type: PayeeType, payee_organization_id: int|null}
+     */
+    private function payee(Project $project, User $provider, array $data): array
+    {
+        $organizationId = $data['organization_id'] ?? null;
+
+        if ($provider->account_type->requiresOrganization() && $organizationId === null) {
+            throw ValidationException::withMessages([
+                'organization_id' => ['Choose the team or company this proposal is submitted for.'],
+            ]);
+        }
+
+        if ($organizationId === null) {
+            return [
+                'payee_type' => PayeeType::Freelancer,
+                'payee_organization_id' => null,
+            ];
+        }
+
+        $organization = Organization::query()->find($organizationId);
+        if (! $organization instanceof Organization || ! $provider->managesOrganization($organization)) {
+            throw ValidationException::withMessages([
+                'organization_id' => ['You can only propose for an organization you manage.'],
+            ]);
+        }
+
+        if ($project->organization_id !== null && (int) $organization->id === (int) $project->organization_id) {
+            throw ValidationException::withMessages([
+                'organization_id' => ['You cannot submit a proposal for the hiring organization.'],
+            ]);
+        }
+
+        return [
+            'payee_type' => PayeeType::Team,
+            'payee_organization_id' => $organization->id,
+        ];
     }
 }

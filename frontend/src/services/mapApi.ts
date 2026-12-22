@@ -65,6 +65,7 @@ interface ApiProject {
   status?: string
   budget_min: number
   budget_max: number
+  currency?: string
   deadline?: string | null
   shot_count?: number | null
   timeline?: string | null
@@ -148,6 +149,7 @@ export function mapProject(project: ApiProject): Project {
     software: project.software ?? [],
     budgetMin: Number(project.budget_min),
     budgetMax: Number(project.budget_max),
+    currency: project.currency ?? '',
     deadline: project.deadline ?? '',
     postedAt: project.published_at ?? '',
     projectType: project.project_type,

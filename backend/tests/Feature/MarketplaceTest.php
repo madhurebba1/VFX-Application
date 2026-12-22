@@ -57,7 +57,11 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/v1/auth/login', [
             'email' => 'asha@example.com',
             'password' => 'password123',
-        ])->assertOk()->assertJsonPath('data.user.email_verified', false);
+        ])->assertOk()
+            ->assertJsonPath('data.user.email', 'asha@example.com')
+            ->assertJsonPath('data.user.email_verified', false);
+
+        $this->get('/api/v1/users/me')->assertUnauthorized();
     }
 
     public function test_capabilities_block_hiring_and_allow_a_studio_to_publish(): void
@@ -77,6 +81,7 @@ class MarketplaceTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.status', 'open')
             ->assertJsonPath('data.budget_min', 8000)
+            ->assertJsonPath('data.currency', 'INR')
             ->assertJsonPath('data.shot_count', 8);
 
         $this->actingAs($studio, 'sanctum')
@@ -153,7 +158,8 @@ class MarketplaceTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('data.assignment.status', 'active')
-            ->assertJsonPath('data.assignment.agreed_budget', 6400);
+            ->assertJsonPath('data.assignment.agreed_budget', 6400)
+            ->assertJsonPath('data.assignment.currency', 'INR');
 
         $this->assertDatabaseCount('assignments', 1);
         $this->assertDatabaseHas('projects', ['slug' => $slug, 'status' => 'assigned']);
@@ -289,6 +295,7 @@ class MarketplaceTest extends TestCase
             'letter' => 'I can build the glass and fire interaction and deliver a comp-ready render.',
             'rate' => '800/day',
             'estimated_cost' => 6400,
+            'currency' => 'INR',
             'estimated_days' => 10,
             'availability' => 'available',
         ];

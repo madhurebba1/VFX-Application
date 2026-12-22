@@ -26,14 +26,15 @@ class AuthController extends Controller
     {
         $user = $registration->register($request->validated());
         $token = $user->createToken('api')->plainTextToken;
+        $this->rememberAuthenticatedUser($request, $user);
 
         return response()->json([
             'data' => [
                 'token' => $token,
                 'token_type' => 'Bearer',
-                'user' => new UserResource($user),
+                'user' => new UserResource($user->load(['providerProfile', 'organizations', 'mediaAssets'])),
             ],
-            'message' => 'Account created. Verify your email before using protected features.',
+            'message' => 'Account created. A verification email will be sent. If it does not arrive, sign in and resend it.',
         ], 201);
     }
 
@@ -52,12 +53,13 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('api')->plainTextToken;
+        $this->rememberAuthenticatedUser($request, $user);
 
         return response()->json([
             'data' => [
                 'token' => $token,
                 'token_type' => 'Bearer',
-                'user' => new UserResource($user->load(['providerProfile', 'organizations'])),
+                'user' => new UserResource($user->load(['providerProfile', 'organizations', 'mediaAssets'])),
             ],
             'message' => null,
         ]);
@@ -83,7 +85,7 @@ class AuthController extends Controller
     public function user(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => new UserResource($request->user()->load(['providerProfile', 'organizations'])),
+            'data' => new UserResource($request->user()->load(['providerProfile', 'organizations', 'mediaAssets'])),
             'message' => null,
         ]);
     }
@@ -129,11 +131,20 @@ class AuthController extends Controller
             ]);
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'data' => ['verified' => false],
+                'message' => 'The verification email could not be queued. Try again in a moment.',
+            ], 503);
+        }
 
         return response()->json([
             'data' => ['verified' => false],
-            'message' => 'Verification email sent.',
+            'message' => 'Verification email queued. If it does not arrive, resend it from this page.',
         ]);
     }
 
@@ -158,6 +169,13 @@ class AuthController extends Controller
         }
 
         return $this->verificationResult($request, true, 'Email verified.');
+    }
+
+    private function rememberAuthenticatedUser(Request $request, User $user): void
+    {
+        $resolver = fn () => $user;
+        $request->setUserResolver($resolver);
+        app('request')->setUserResolver($resolver);
     }
 
     private function verificationResult(Request $request, bool $verified, string $message, int $status = 200): JsonResponse|RedirectResponse

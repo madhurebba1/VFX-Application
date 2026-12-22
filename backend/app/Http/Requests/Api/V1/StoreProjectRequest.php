@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -11,6 +12,15 @@ class StoreProjectRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->can('create', \App\Models\Project::class) ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('currency')) {
+            $this->merge([
+                'currency' => strtoupper((string) $this->input('currency')),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -24,9 +34,9 @@ class StoreProjectRequest extends FormRequest
             'category' => ['required_without:category_id', 'nullable', 'string', 'exists:categories,slug'],
             'project_type' => ['required', Rule::in(['feature', 'commercial', 'episodic', 'game', 'short'])],
             'status' => ['sometimes', Rule::in(['draft', 'open'])],
-            'budget_min' => ['required', 'numeric', 'min:1'],
-            'budget_max' => ['required', 'numeric', 'min:1'],
-            'currency' => ['sometimes', 'string', 'size:3'],
+            'budget_min' => ['required', 'integer', 'min:1', 'max:'.Money::MAX_MAJOR],
+            'budget_max' => ['required', 'integer', 'min:1', 'max:'.Money::MAX_MAJOR],
+            'currency' => ['sometimes', 'string', 'size:3', 'in:INR'],
             'deadline' => ['nullable', 'date'],
             'shot_count' => ['nullable', 'integer', 'min:1'],
             'timeline' => ['nullable', 'string', 'max:160'],
@@ -47,7 +57,7 @@ class StoreProjectRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             if ($this->filled('budget_min') && $this->filled('budget_max')
-                && (float) $this->input('budget_max') < (float) $this->input('budget_min')) {
+                && (int) $this->input('budget_max') < (int) $this->input('budget_min')) {
                 $validator->errors()->add('budget_max', 'The maximum budget must be at least the minimum.');
             }
         });

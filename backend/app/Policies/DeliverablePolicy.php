@@ -11,9 +11,7 @@ class DeliverablePolicy
     {
         $assignment = $deliverable->assignment;
 
-        return $user->isAdmin()
-            || $user->id === $assignment->assignee_user_id
-            || $user->managesProject($assignment->project);
+        return $user->can('view', $assignment);
     }
 
     public function review(User $user, Deliverable $deliverable): bool

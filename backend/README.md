@@ -57,25 +57,32 @@ Health check: `http://127.0.0.1:8000/up`
 
 Admin panel: `http://127.0.0.1:8000/admin`
 
-Local mail uses `MAIL_MAILER=log`. Registration writes the verification link to `storage/logs/laravel.log`. Open that link to verify the account. Real inbox delivery was not tested.
+Local development uses SMTP. `.env.example` leaves `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` empty so the project owner can enter them in the local `.env` only. `MAIL_FROM_ADDRESS` is a placeholder until that SMTP account's from address is known. Do not commit `.env`. Do not put SMTP credentials in frontend code, API responses, logs, or git.
 
-To send through SMTP, set these in `.env` and do not commit them:
+Set these values in `backend/.env`:
 
 ```env
 MAIL_MAILER=smtp
-MAIL_HOST=your-smtp-host
+MAIL_SCHEME=
+MAIL_HOST=
 MAIL_PORT=587
-MAIL_USERNAME=your-smtp-username
-MAIL_PASSWORD=your-smtp-password
-MAIL_FROM_ADDRESS=hello@example.com
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=noreply@example.com
 MAIL_FROM_NAME="${APP_NAME}"
+MAIL_TIMEOUT=15
+QUEUE_CONNECTION=database
 ```
 
-Process the queue when notification mail should leave the log driver:
+Fill `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` with the SMTP account supplied by the project owner. Replace `MAIL_FROM_ADDRESS` with the from address of that account. Use `MAIL_PORT=587` for STARTTLS. Use `MAIL_PORT=465` and `MAIL_SCHEME=smtps` when the provider requires implicit TLS. `MAIL_MAILER=log` still writes messages to `storage/logs/laravel.log` and does not deliver them to an inbox.
+
+Registration queues `VerifyEmailNotification` and returns before SMTP runs. Keep a worker running in a second terminal:
 
 ```powershell
 & $php artisan queue:work
 ```
+
+A queued job is not a delivered email. Inbox delivery happens only after the worker sends the message through SMTP. If SMTP is unreachable or credentials are empty, the job is retried and then stored in `failed_jobs`. The account stays unverified, and the user can resend the verification email.
 
 ## Tests
 
@@ -117,19 +124,54 @@ The Vue client uses the versioned `/api/v1` routes. Legacy array routes remain a
 
 The seeded animation category slug is `animation`.
 
+## Production configuration
+
+Do not put real credentials in this file or in git. Set these on the deployment host.
+
+| Setting | Production requirement |
+|---|---|
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false`. The example file uses `true` only for local debugging. |
+| `APP_KEY` | Generated on the server with `php artisan key:generate`. |
+| `APP_URL` | Public HTTPS API origin. Signed verification links are built from this value. |
+| `FRONTEND_URL` | Public HTTPS origin of the Vue app. Browser verification redirects use `{FRONTEND_URL}/verify-email`. Locally this is `http://localhost:5173` when Vite is opened there. |
+| Database | MySQL 8 with `DB_CONNECTION=mysql` and a dedicated user. The checked-in local `.env` may still use SQLite until that database exists. Do not run `migrate:fresh`. |
+| Payments | `PAYMENT_PROVIDER=fake` is allowed only when `APP_ENV` is `local` or `testing`. Production must not set the fake adapter. Leave `PAYMENT_PROVIDER` empty until a live adapter exists. No gateway credentials belong in this repository. |
+| Mail | `MAIL_MAILER=smtp` plus host, port, username, password, and from address from the mail provider. Keep those values in the host environment, never in git. `log` writes messages to `storage/logs/laravel.log` and does not deliver to an inbox. |
+| Queue | `QUEUE_CONNECTION=database` or `redis`. A worker must be running. Registration returns before SMTP delivery. If the queue job fails, the account still exists and the user can resend verification. |
+| Media | `MEDIA_DISK=local` stores files on the app disk. Wasabi or S3 needs the matching keys, region, bucket, and endpoint. Empty credentials were not tested against a live bucket. |
+| Bunny Stream | `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_TOKEN_KEY`, and `BUNNY_STREAM_CDN_HOSTNAME`. Playback stays unavailable until those values exist. |
+| LiveKit | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. Token issue stays unavailable until those values exist. |
+| YouTube | PHP must verify TLS. This app uses `resources/certs/cacert.pem` when `curl.cainfo` and `openssl.cafile` are empty. Do not disable SSL verification. |
+| Admin | Set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `php artisan db:seed` so Filament has an administrator. The password is hashed and is not written into git. |
+
+After the production values are set, cache config, routes, and views. Run a queue worker:
+
+```powershell
+& $php artisan queue:work
+```
+
 ## Email verification
 
-Registration queues `VerifyEmailNotification`. With `MAIL_MAILER=log`, that message is written to `backend/storage/logs/laravel.log` and is not sent to an outside mailbox.
+Registration queues `VerifyEmailNotification` after the account transaction commits. The signed link expires after 60 minutes. With `MAIL_MAILER=smtp` and a running worker, that message is sent to the registered inbox.
 
-`APP_URL` must include the API port (`http://127.0.0.1:8000` for `php artisan serve`). The signed link in the log points at that host. Opening it marks the account verified and redirects to `{FRONTEND_URL}/verify-email`.
+`APP_URL` must include the API port (`http://127.0.0.1:8000` for `php artisan serve`). Opening the link marks the account verified and redirects to `{FRONTEND_URL}/verify-email`.
 
 If `QUEUE_CONNECTION=database`, the message stays in the `jobs` table until a worker runs:
+
+```powershell
+& $php artisan queue:work
+```
+
+To process only the jobs already waiting, then exit:
 
 ```powershell
 & $php artisan queue:work --stop-when-empty
 ```
 
-`QUEUE_CONNECTION=sync` writes the log entry during registration. Search the log for `Verify your RebbaStudio email`. An expired or altered link redirects to the same page with `status=expired` or `status=invalid`. Signed-in users can resend from the notice in the Vue app, which calls `POST /api/v1/auth/email/verification-notification`. Unverified accounts receive 403 on protected marketplace actions.
+After SMTP credentials are in `.env` and the worker is running, register with an inbox you can open. Confirm the message subject is `Verify your RebbaStudio email`, then open the signed link. The account stays unverified until that link is used. An expired or altered link redirects to `{FRONTEND_URL}/verify-email` with `status=expired` or `status=invalid`. Signed-in users can resend from the verification page, which calls `POST /api/v1/auth/email/verification-notification`. A failed queue or mail attempt does not roll back the account. Unverified accounts receive 403 on protected marketplace actions.
+
+PHPUnit keeps `MAIL_MAILER=array` and `QUEUE_CONNECTION=sync` so tests never send real mail. Email delivery tests switch the queue to `database` and assert that a stored job is not treated as delivered.
 
 OpenAPI: `backend/docs/openapi.yaml`.
 
