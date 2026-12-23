@@ -8,9 +8,12 @@ use App\Http\Requests\Api\V1\StoreMessageRequest;
 use App\Http\Resources\Api\V1\ConversationResource;
 use App\Http\Resources\Api\V1\MessageResource;
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Services\ConversationService;
+use App\Services\PrivateMediaStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ConversationController extends Controller
 {
@@ -50,7 +53,12 @@ class ConversationController extends Controller
 
     public function storeMessage(StoreMessageRequest $request, Conversation $conversation, ConversationService $conversations): JsonResponse
     {
-        $message = $conversations->post($conversation, $request->user(), $request->string('body')->toString());
+        $message = $conversations->post(
+            $conversation,
+            $request->user(),
+            $request->string('body')->toString(),
+            $request->file('file'),
+        );
 
         return (new MessageResource($message))
             ->additional(['message' => 'Message stored.'])
@@ -64,5 +72,13 @@ class ConversationController extends Controller
         $conversations->markRead($conversation, $request->user());
 
         return response()->json(['data' => null, 'message' => 'Conversation marked read.']);
+    }
+
+    public function downloadAttachment(Request $request, Message $message, PrivateMediaStore $media): StreamedResponse
+    {
+        $this->authorize('view', $message->conversation);
+        abort_if(blank($message->attachment_path), 404);
+
+        return $media->download($message->attachment_disk, $message->attachment_path, $message->attachment_name ?? 'attachment');
     }
 }

@@ -457,6 +457,54 @@ class VerificationTest extends TestCase
         $this->assertNull($expiredUser->fresh()->email_verified_at);
     }
 
+    public function test_verification_links_are_not_blocked_by_the_login_rate_limit(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'rate-limit-verify@example.com']);
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'missing-rate-limit@example.com',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'missing-rate-limit@example.com',
+            'password' => 'wrong-password',
+        ])->assertStatus(429);
+
+        $signed = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->getJson($signed)
+            ->assertOk()
+            ->assertJsonPath('data.verified', true);
+    }
+
+    public function test_authenticated_session_lookup_is_not_blocked_by_the_login_rate_limit(): void
+    {
+        $user = User::factory()->create(['email' => 'rate-limit-session@example.com']);
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'missing-rate-limit@example.com',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'missing-rate-limit@example.com',
+            'password' => 'wrong-password',
+        ])->assertStatus(429);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/auth/user')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'rate-limit-session@example.com');
+    }
+
     private function category(): Category
     {
         return Category::query()->create([

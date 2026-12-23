@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { apiError, clearToken, http, readToken, storeToken } from '@/services/http'
+import { apiStatus, clearToken, http, readToken, storeToken } from '@/services/http'
 import { mapUser } from '@/services/mapApi'
 import type { DemoUser } from '@/types'
 
@@ -98,9 +98,12 @@ export const useAuthStore = defineStore('auth', () => {
           const response = await http.get<{ data: Parameters<typeof mapUser>[0] }>('/api/v1/auth/user')
           rememberUser(mapUser(response.data.data), localStorage.getItem('rebbastudio.token') !== null)
         } catch (cause) {
-          if (apiError(cause)) {
+          if (apiStatus(cause) === 401) {
             clearToken()
             rememberUser(null, false)
+          } else {
+            const cached = readUser()
+            if (cached) rememberUser(cached, localStorage.getItem('rebbastudio.token') !== null)
           }
         } finally {
           ready.value = true

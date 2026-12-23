@@ -60,8 +60,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->account_type === AccountType::Admin
-            && $this->status === UserStatus::Active;
+        return $this->status === UserStatus::Active
+            && ($this->account_type === AccountType::Admin || $this->isFinanceAdmin());
     }
 
     public function isAdmin(): bool

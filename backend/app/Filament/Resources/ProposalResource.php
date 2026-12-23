@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProposalResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\Proposal;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -12,6 +13,8 @@ use Filament\Tables\Table;
 
 class ProposalResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = Proposal::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';

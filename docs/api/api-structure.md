@@ -101,6 +101,13 @@ Portfolio, reviews, messages:
 | POST | `/conversations/{conversation}/messages` | token, participant |
 | GET | `/notifications` | token |
 | PATCH | `/notifications/{notification}` | token, notifiable |
+| POST | `/notifications/read-all` | token |
+| GET | `/dashboard` | token |
+| GET/POST/PATCH/DELETE | `/provider-services` | token, provider |
+| GET/PUT/PATCH/DELETE | `/portfolios` | token, owner |
+| GET | `/payments` | token, participant or finance admin |
+| POST | `/projects/{project}/reopen` | token, owner |
+| GET | `/messages/{message}/attachment` | token, conversation participant |
 
 Contact:
 

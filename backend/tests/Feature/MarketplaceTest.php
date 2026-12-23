@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AccountType;
 use App\Models\Category;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -62,6 +63,36 @@ class MarketplaceTest extends TestCase
             ->assertJsonPath('data.user.email_verified', false);
 
         $this->get('/api/v1/users/me')->assertUnauthorized();
+    }
+
+    public function test_spa_origin_login_uses_bearer_tokens_without_csrf_cookie(): void
+    {
+        config(['sanctum.stateful' => ['127.0.0.1:5174', 'localhost:5174', '127.0.0.1', 'localhost']]);
+
+        $user = User::factory()->create([
+            'email' => 'csrf-login@example.com',
+        ]);
+
+        $login = $this->withHeaders([
+            'Origin' => 'http://127.0.0.1:5174',
+            'Referer' => 'http://127.0.0.1:5174/login',
+        ])->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $login->assertOk()
+            ->assertJsonPath('data.token_type', 'Bearer')
+            ->assertJsonPath('data.user.email', 'csrf-login@example.com');
+
+        $this->withToken($login->json('data.token'))
+            ->withHeaders([
+                'Origin' => 'http://127.0.0.1:5174',
+                'Referer' => 'http://127.0.0.1:5174/dashboard',
+            ])
+            ->getJson('/api/v1/auth/user')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'csrf-login@example.com');
     }
 
     public function test_capabilities_block_hiring_and_allow_a_studio_to_publish(): void
@@ -125,6 +156,25 @@ class MarketplaceTest extends TestCase
             ->getJson('/api/v1/projects/'.$draft)
             ->assertOk()
             ->assertJsonPath('data.status', 'draft');
+
+        $assigned = $this->actingAs($studio, 'sanctum')
+            ->postJson('/api/v1/projects', $this->projectPayload($category, [
+                'title' => 'Assigned Sequence',
+            ]))
+            ->assertCreated()
+            ->json('data.slug');
+
+        Project::query()->where('slug', $assigned)->update(['status' => 'assigned']);
+
+        $this->guest();
+
+        $this->getJson('/api/v1/projects')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => $assigned]);
+
+        $this->getJson('/api/v1/projects/'.$assigned)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'assigned');
     }
 
     public function test_proposal_acceptance_creates_one_assignment_and_blocks_duplicates(): void

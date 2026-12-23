@@ -70,7 +70,6 @@ class ProjectService
         }
 
         if (isset($data['title']) && $data['title'] !== $project->title) {
-            $project->slug = Slugger::unique(Project::class, (string) $data['title'], $project->id);
             $project->title = $data['title'];
         }
 
@@ -146,6 +145,24 @@ class ProjectService
         ])->save();
 
         return $project->refresh();
+    }
+
+    public function reopen(Project $project): Project
+    {
+        if ($project->status !== ProjectStatus::Cancelled) {
+            throw new ConflictException('Only a closed project can be reopened.');
+        }
+
+        if ($project->assignments()->exists()) {
+            throw new ConflictException('A project with an assignment cannot be reopened.');
+        }
+
+        $project->forceFill([
+            'status' => ProjectStatus::Draft,
+            'closed_at' => null,
+        ])->save();
+
+        return $project->refresh()->load(['category', 'organization', 'owner', 'attachments']);
     }
 
     /**

@@ -25,8 +25,19 @@ class NotificationController extends Controller
                 'current_page' => $notifications->currentPage(),
                 'last_page' => $notifications->lastPage(),
                 'total' => $notifications->total(),
+                'unread_count' => $request->user()->unreadNotifications()->count(),
             ],
             'message' => null,
+        ]);
+    }
+
+    public function markAllRead(Request $request): JsonResponse
+    {
+        $request->user()->unreadNotifications->markAsRead();
+
+        return response()->json([
+            'data' => ['unread_count' => 0],
+            'message' => 'Notifications marked read.',
         ]);
     }
 

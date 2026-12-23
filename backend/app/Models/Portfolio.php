@@ -12,9 +12,23 @@ class Portfolio extends Model
     protected $fillable = [
         'user_id',
         'organization_id',
+        'category_id',
         'title',
         'summary',
+        'is_published',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_published' => 'boolean',
+        ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
 
     public function user(): BelongsTo
     {

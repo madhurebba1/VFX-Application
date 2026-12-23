@@ -3,6 +3,7 @@ import type { NavItem } from '@/types'
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Home', exact: true },
   { to: '/talent', label: 'Explore Talent', exact: false },
+  { to: '/teams', label: 'Explore Teams', exact: false },
   { to: '/studios', label: 'Explore Studios', exact: false },
   { to: '/projects', label: 'Explore Projects', exact: false },
   { to: '/services', label: 'Services', exact: true },
@@ -11,6 +12,7 @@ export const primaryNav: NavItem[] = [
 
 export const footerExplore: NavItem[] = [
   { to: '/talent', label: 'Explore Talent', exact: false },
+  { to: '/teams', label: 'Explore Teams', exact: false },
   { to: '/studios', label: 'Explore Studios', exact: false },
   { to: '/projects', label: 'Explore Projects', exact: false },
   { to: '/services', label: 'Services', exact: true },

@@ -15,6 +15,7 @@ class StoreMessageRequest extends FormRequest
     {
         return [
             'body' => ['required', 'string', 'min:1', 'max:5000'],
+            'file' => ['nullable', 'file', 'max:'.(int) config('marketplace.upload_max_kb', 51200)],
         ];
     }
 }

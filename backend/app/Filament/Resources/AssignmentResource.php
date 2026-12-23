@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AssignmentStatus;
 use App\Filament\Resources\AssignmentResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\Assignment;
 use App\Services\AssignmentService;
 use Filament\Forms;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class AssignmentResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = Assignment::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-check';

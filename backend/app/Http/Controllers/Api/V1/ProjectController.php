@@ -23,14 +23,12 @@ class ProjectController extends Controller
         $viewer = $request->user();
 
         if ($request->boolean('mine') && $viewer) {
-            $query->where('owner_user_id', $viewer->id);
+            $query->where(function ($owned) use ($viewer) {
+                $owned->where('owner_user_id', $viewer->id)
+                    ->orWhereIn('organization_id', $viewer->managedOrganizationIds());
+            });
         } else {
-            $query->whereIn('status', [
-                ProjectStatus::Open->value,
-                ProjectStatus::InReview->value,
-                ProjectStatus::Assigned->value,
-                ProjectStatus::Completed->value,
-            ]);
+            $query->where('status', ProjectStatus::Open->value);
         }
 
         if ($request->filled('status')) {
@@ -114,6 +112,16 @@ class ProjectController extends Controller
         return response()->json([
             'data' => new ProjectResource($projects->close($project)),
             'message' => 'Project closed.',
+        ]);
+    }
+
+    public function reopen(Request $request, Project $project, ProjectService $projects): JsonResponse
+    {
+        $this->authorize('update', $project);
+
+        return response()->json([
+            'data' => new ProjectResource($projects->reopen($project)),
+            'message' => 'Project reopened as a draft.',
         ]);
     }
 

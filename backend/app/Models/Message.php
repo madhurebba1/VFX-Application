@@ -11,6 +11,11 @@ class Message extends Model
         'conversation_id',
         'sender_user_id',
         'body',
+        'attachment_disk',
+        'attachment_path',
+        'attachment_name',
+        'attachment_mime',
+        'attachment_size',
     ];
 
     public function conversation(): BelongsTo

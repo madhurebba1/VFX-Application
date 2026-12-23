@@ -16,9 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->statefulApi();
         $middleware->throttleApi();
         $middleware->api(append: [
+            \App\Http\Middleware\AuthenticateSanctumIfPresent::class,
             \App\Http\Middleware\DisableApiCache::class,
         ]);
         $middleware->alias([

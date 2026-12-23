@@ -98,7 +98,9 @@ class MediaAsset extends Model
             return null;
         }
 
-        return rtrim((string) config('app.url'), '/').'/api/v1/media/'.$this->id.'/access';
+        $root = request()?->getSchemeAndHttpHost() ?: rtrim((string) config('app.url'), '/');
+
+        return rtrim((string) $root, '/').'/api/v1/media/'.$this->id.'/access';
     }
 
     public function isPubliclyVisible(): bool

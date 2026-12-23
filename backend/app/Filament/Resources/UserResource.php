@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\AccountType;
 use App\Enums\UserStatus;
 use App\Filament\Resources\UserResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -14,6 +15,8 @@ use Filament\Tables\Table;
 
 class UserResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
@@ -49,6 +52,10 @@ class UserResource extends Resource
                 Tables\Columns\IconColumn::make('can_hire')->boolean(),
                 Tables\Columns\IconColumn::make('can_provide_services')->boolean(),
                 Tables\Columns\TextColumn::make('status')->badge(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('account_type')->options(AccountType::class),
+                Tables\Filters\SelectFilter::make('status')->options(UserStatus::class),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

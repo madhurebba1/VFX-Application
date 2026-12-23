@@ -49,6 +49,10 @@ export function clearToken() {
   sessionStorage.removeItem(TOKEN_KEY)
 }
 
+export function apiStatus(cause: unknown): number | undefined {
+  return axios.isAxiosError(cause) ? cause.response?.status : undefined
+}
+
 export function apiError(cause: unknown): string {
   if (axios.isAxiosError(cause)) {
     const data = cause.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined

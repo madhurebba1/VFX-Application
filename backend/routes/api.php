@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeliverableController;
 use App\Http\Controllers\Api\V1\LegacyCatalogController;
 use App\Http\Controllers\Api\V1\AdminMediaController;
@@ -29,13 +30,13 @@ use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::prefix('auth')->middleware('throttle:auth')->group(function () {
-        Route::post('register', [AuthController::class, 'register']);
-        Route::post('login', [AuthController::class, 'login']);
-        Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
-        Route::post('reset-password', [AuthController::class, 'resetPassword']);
-        Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verify'])
-            ->name('verification.verify');
+    Route::prefix('auth')->group(function () {
+        Route::middleware('throttle:auth')->group(function () {
+            Route::post('register', [AuthController::class, 'register']);
+            Route::post('login', [AuthController::class, 'login']);
+            Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+            Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        });
 
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
@@ -44,10 +45,14 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    Route::get('auth/email/verify/{id}/{hash}', [AuthController::class, 'verify'])
+        ->name('verification.verify');
+
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('users/me', [UserController::class, 'me']);
         Route::put('users/me', [UserController::class, 'updateMe']);
         Route::put('users/me/password', [UserController::class, 'updatePassword']);
+        Route::get('dashboard', [DashboardController::class, 'show']);
     });
 
     Route::get('categories', [CategoryController::class, 'index']);
@@ -74,12 +79,23 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user}', [UserController::class, 'show']);
 
         Route::put('provider-profile', [ProviderController::class, 'update'])->middleware('capability:provide');
+        Route::get('provider-services', [ServiceController::class, 'myListings'])->middleware('capability:provide');
         Route::post('provider-services', [ServiceController::class, 'storeListing'])->middleware('capability:provide');
+        Route::put('provider-services/{provider_service}', [ServiceController::class, 'updateListing'])->middleware('capability:provide');
+        Route::patch('provider-services/{provider_service}', [ServiceController::class, 'updateListing'])->middleware('capability:provide');
+        Route::delete('provider-services/{provider_service}', [ServiceController::class, 'destroyListing'])->middleware('capability:provide');
 
         Route::post('organizations', [OrganizationController::class, 'store']);
         Route::put('organizations/{organization}', [OrganizationController::class, 'update']);
+        Route::get('organizations/{organization}/members', [OrganizationController::class, 'members']);
+        Route::patch('organizations/{organization}/members/{member}', [OrganizationController::class, 'updateMember']);
+        Route::delete('organizations/{organization}/members/{member}', [OrganizationController::class, 'removeMember']);
+        Route::get('organizations/{organization}/invitations', [OrganizationController::class, 'invitations']);
         Route::post('organizations/{organization}/invitations', [OrganizationController::class, 'invite']);
+        Route::delete('organizations/{organization}/invitations/{invitation}', [OrganizationController::class, 'revokeInvitation']);
+        Route::get('invitations', [OrganizationController::class, 'myInvitations']);
         Route::post('invitations/{token}/accept', [OrganizationController::class, 'acceptInvitation']);
+        Route::post('invitations/{token}/decline', [OrganizationController::class, 'declineInvitation']);
         Route::put('studios/{organization}', [StudioController::class, 'update']);
 
         Route::post('projects', [ProjectController::class, 'store'])->middleware('capability:hire');
@@ -88,6 +104,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('projects/{project}', [ProjectController::class, 'destroy']);
         Route::post('projects/{project}/publish', [ProjectController::class, 'publish']);
         Route::post('projects/{project}/close', [ProjectController::class, 'close']);
+        Route::post('projects/{project}/reopen', [ProjectController::class, 'reopen']);
         Route::post('projects/{project}/attachments', [ProjectController::class, 'storeAttachment']);
         Route::get('projects/{project}/attachments/{attachment}/download', [ProjectController::class, 'downloadAttachment']);
         Route::get('projects/{project}/proposals', [ProposalController::class, 'indexForProject']);
@@ -104,6 +121,7 @@ Route::prefix('v1')->group(function () {
         Route::get('assignments/{assignment}/deliverables', [DeliverableController::class, 'index']);
         Route::post('assignments/{assignment}/checkout', [CheckoutController::class, 'store']);
         Route::post('payment-intents/{paymentIntent}/confirm', [CheckoutController::class, 'confirm']);
+        Route::get('payments', [PaymentController::class, 'index']);
         Route::get('payments/{payment}', [PaymentController::class, 'show']);
         Route::patch('payments/{payment}/capture', [PaymentController::class, 'markCaptured']);
         Route::post('payments/{payment}/refunds', [PaymentController::class, 'refund']);
@@ -119,15 +137,21 @@ Route::prefix('v1')->group(function () {
         Route::get('deliverables/{deliverable}/download', [DeliverableController::class, 'download']);
 
         Route::post('reviews', [ReviewController::class, 'store']);
+        Route::get('portfolios', [PortfolioController::class, 'index']);
         Route::put('portfolios', [PortfolioController::class, 'upsert']);
+        Route::put('portfolios/{portfolio}', [PortfolioController::class, 'update']);
+        Route::patch('portfolios/{portfolio}', [PortfolioController::class, 'update']);
+        Route::delete('portfolios/{portfolio}', [PortfolioController::class, 'destroy']);
 
         Route::get('conversations', [ConversationController::class, 'index']);
         Route::post('conversations', [ConversationController::class, 'store']);
         Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
         Route::post('conversations/{conversation}/messages', [ConversationController::class, 'storeMessage']);
         Route::post('conversations/{conversation}/read', [ConversationController::class, 'markRead']);
+        Route::get('messages/{message}/attachment', [ConversationController::class, 'downloadAttachment']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::patch('notifications/{notification}', [NotificationController::class, 'update']);
 
         Route::post('media', [MediaController::class, 'store']);

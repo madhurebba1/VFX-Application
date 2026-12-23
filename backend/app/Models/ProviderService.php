@@ -10,11 +10,21 @@ class ProviderService extends Model
     protected $fillable = [
         'user_id',
         'service_id',
+        'title',
         'summary',
+        'availability',
         'price_min',
         'price_max',
         'currency',
+        'is_published',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_published' => 'boolean',
+        ];
+    }
 
     public function user(): BelongsTo
     {

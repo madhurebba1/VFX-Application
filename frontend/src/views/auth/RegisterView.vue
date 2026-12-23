@@ -96,7 +96,7 @@ async function submit() {
     ui.notify(next.emailVerified
       ? 'Account created.'
       : 'Account created. Check your email for a verification link. If it does not arrive, sign in and resend it.')
-    void router.push(next.capabilities.includes('hire') && !next.capabilities.includes('provide') ? '/post-project' : '/talent')
+    void router.push('/dashboard')
   } catch (cause) {
     const fields = apiFieldErrors(cause)
     errors.email = fields.email ?? errors.email

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\MediaAssetResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\MediaAsset;
 use App\Services\MediaWorkflowService;
 use Filament\Forms;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class MediaAssetResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = MediaAsset::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-film';

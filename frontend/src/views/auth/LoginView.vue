@@ -26,8 +26,18 @@ async function submit() {
   try {
     const next = await auth.login(form.email, form.password, remember.value)
     ui.notify(next.emailVerified ? `Welcome back, ${next.name}.` : `Welcome back, ${next.name}. Verify your email before posting or proposing.`)
-    const requested = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    const redirect = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/'
+    const invitation = typeof route.query.invitation === 'string' ? route.query.invitation : ''
+    if (invitation) {
+      try {
+        const { acceptInvitation } = await import('@/services/dashboard')
+        await acceptInvitation(invitation)
+        ui.notify('Invitation accepted.')
+      } catch (cause) {
+        ui.notify(apiError(cause), 'error')
+      }
+    }
+    const requested = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    const redirect = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/dashboard'
     void router.push(redirect)
   } catch (cause) {
     const fields = apiFieldErrors(cause)

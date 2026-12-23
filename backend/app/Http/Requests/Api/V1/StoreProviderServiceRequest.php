@@ -15,10 +15,13 @@ class StoreProviderServiceRequest extends FormRequest
     {
         return [
             'service_id' => ['required', 'integer', 'exists:services,id'],
+            'title' => ['nullable', 'string', 'max:160'],
             'summary' => ['nullable', 'string', 'max:2000'],
+            'availability' => ['nullable', 'string', 'in:available,limited,booked'],
             'price_min' => ['nullable', 'integer', 'min:1'],
             'price_max' => ['nullable', 'integer', 'min:1'],
             'currency' => ['sometimes', 'string', 'size:3'],
+            'is_published' => ['sometimes', 'boolean'],
         ];
     }
 }

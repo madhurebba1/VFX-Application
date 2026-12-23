@@ -18,7 +18,7 @@ class ConversationMessageReceived extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['database', \App\Notifications\Channels\ResilientMailChannel::class];
     }
 
     public function toMail(object $notifiable): MailMessage

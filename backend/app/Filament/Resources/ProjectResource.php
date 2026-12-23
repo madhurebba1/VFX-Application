@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProjectResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\Project;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -12,6 +13,8 @@ use Filament\Tables\Table;
 
 class ProjectResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = Project::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-film';
@@ -36,6 +39,16 @@ class ProjectResource extends Resource
                 Tables\Columns\TextColumn::make('slug')->searchable(),
                 Tables\Columns\TextColumn::make('status')->searchable(),
                 Tables\Columns\TextColumn::make('project_type')->searchable(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')->options([
+                    'draft' => 'Draft',
+                    'open' => 'Open',
+                    'in_review' => 'In review',
+                    'assigned' => 'Assigned',
+                    'completed' => 'Completed',
+                    'cancelled' => 'Cancelled',
+                ]),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

@@ -13,6 +13,11 @@ class MessageResource extends JsonResource
             'id' => $this->id,
             'conversation_id' => $this->conversation_id,
             'body' => $this->body,
+            'attachment' => $this->attachment_path ? [
+                'name' => $this->attachment_name,
+                'mime' => $this->attachment_mime,
+                'size' => $this->attachment_size,
+            ] : null,
             'sender' => new UserResource($this->whenLoaded('sender')),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

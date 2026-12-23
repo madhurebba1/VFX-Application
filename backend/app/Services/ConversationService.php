@@ -6,6 +6,7 @@ use App\Jobs\NotifyConversationParticipants;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -41,12 +42,23 @@ class ConversationService
         });
     }
 
-    public function post(Conversation $conversation, User $sender, string $body): Message
+    public function post(Conversation $conversation, User $sender, string $body, ?UploadedFile $file = null, ?PrivateMediaStore $media = null): Message
     {
-        $message = $conversation->messages()->create([
+        $attributes = [
             'sender_user_id' => $sender->id,
             'body' => $body,
-        ]);
+        ];
+
+        if ($file !== null) {
+            $stored = ($media ?? app(PrivateMediaStore::class))->put($file, 'messages/'.$conversation->id);
+            $attributes['attachment_disk'] = $stored->disk;
+            $attributes['attachment_path'] = $stored->path;
+            $attributes['attachment_name'] = $stored->originalName;
+            $attributes['attachment_mime'] = $stored->mime;
+            $attributes['attachment_size'] = $stored->size;
+        }
+
+        $message = $conversation->messages()->create($attributes);
 
         $conversation->users()->updateExistingPivot($sender->id, [
             'last_read_at' => now(),

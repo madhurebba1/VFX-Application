@@ -57,6 +57,8 @@ Health check: `http://127.0.0.1:8000/up`
 
 Admin panel: `http://127.0.0.1:8000/admin`
 
+Signed-in marketplace work uses `/dashboard` in the Vue app. Dashboard counts come from `GET /api/v1/dashboard`.
+
 Local development uses SMTP. `.env.example` leaves `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` empty so the project owner can enter them in the local `.env` only. `MAIL_FROM_ADDRESS` is a placeholder until that SMTP account's from address is known. Do not commit `.env`. Do not put SMTP credentials in frontend code, API responses, logs, or git.
 
 Set these values in `backend/.env`:
@@ -187,4 +189,4 @@ Messaging is an HTTP API with queued email notifications. It is not a realtime s
 
 ## CORS and Sanctum
 
-`CORS_ALLOWED_ORIGINS` defaults to the Vite origin `http://localhost:5173`. `SANCTUM_STATEFUL_DOMAINS` includes that origin for a later cookie session. Bearer tokens work without that cookie. The frontend should set `VITE_API_BASE_URL` when it is ready to call this API.
+`CORS_ALLOWED_ORIGINS` defaults to the Vite origins on ports 5173 and 5174 for both `localhost` and `127.0.0.1`. The Vue app authenticates with Sanctum bearer tokens, so API requests do not use cookie sessions or `/sanctum/csrf-cookie`. Filament keeps CSRF protection on `/admin`. The frontend should set `VITE_API_BASE_URL` when it is ready to call this API.

@@ -17,8 +17,9 @@ class OrganizationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $organizations = Organization::query()
-            ->with('studioProfile')
+            ->with(['studioProfile', 'mediaAssets'])
             ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')))
+            ->when($request->filled('q'), fn ($query) => $query->where('name', 'like', '%'.$request->string('q').'%'))
             ->orderBy('name')
             ->paginate(min($request->integer('per_page', 15), 50));
 
@@ -28,7 +29,7 @@ class OrganizationController extends Controller
     public function show(Organization $organization): JsonResponse
     {
         return response()->json([
-            'data' => new OrganizationResource($organization->load('studioProfile')),
+            'data' => new OrganizationResource($organization->load(['studioProfile', 'mediaAssets'])),
             'message' => null,
         ]);
     }
@@ -84,5 +85,113 @@ class OrganizationController extends Controller
             ],
             'message' => 'Invitation accepted.',
         ]);
+    }
+
+    public function members(Request $request, Organization $organization): JsonResponse
+    {
+        $this->authorize('manageMembers', $organization);
+
+        return response()->json([
+            'data' => $organization->members()->with('user')->orderBy('id')->get()->map(fn ($member) => [
+                'id' => $member->id,
+                'role' => $member->role->value,
+                'is_primary' => $member->is_primary,
+                'user' => [
+                    'id' => $member->user->id,
+                    'name' => $member->user->name,
+                    'email' => $member->user->email,
+                    'account_type' => $member->user->account_type?->value,
+                ],
+            ]),
+            'message' => null,
+        ]);
+    }
+
+    public function updateMember(Request $request, Organization $organization, \App\Models\OrganizationMember $member, OrganizationService $organizations): JsonResponse
+    {
+        $this->authorize('manageMembers', $organization);
+        $data = $request->validate([
+            'role' => ['required', 'in:admin,member'],
+        ]);
+
+        $updated = $organizations->updateMemberRole(
+            $organization,
+            $request->user(),
+            $member,
+            \App\Enums\OrganizationRole::from($data['role']),
+        );
+
+        return response()->json([
+            'data' => ['id' => $updated->id, 'role' => $updated->role->value],
+            'message' => 'Member role updated.',
+        ]);
+    }
+
+    public function removeMember(Request $request, Organization $organization, \App\Models\OrganizationMember $member, OrganizationService $organizations): JsonResponse
+    {
+        $this->authorize('manageMembers', $organization);
+        $organizations->removeMember($organization, $request->user(), $member);
+
+        return response()->json(['data' => null, 'message' => 'Member removed.']);
+    }
+
+    public function invitations(Request $request, Organization $organization): JsonResponse
+    {
+        $this->authorize('invite', $organization);
+
+        return response()->json([
+            'data' => $organization->invitations()->latest()->get()->map(fn ($invitation) => [
+                'id' => $invitation->id,
+                'email' => $invitation->email,
+                'role' => $invitation->role->value,
+                'expires_at' => $invitation->expires_at?->toIso8601String(),
+                'accepted_at' => $invitation->accepted_at?->toIso8601String(),
+                'declined_at' => $invitation->declined_at?->toIso8601String(),
+                'revoked_at' => $invitation->revoked_at?->toIso8601String(),
+                'open' => $invitation->isOpen(),
+            ]),
+            'message' => null,
+        ]);
+    }
+
+    public function revokeInvitation(Request $request, Organization $organization, \App\Models\OrganizationInvitation $invitation, OrganizationService $organizations): JsonResponse
+    {
+        $this->authorize('invite', $organization);
+        abort_unless($invitation->organization_id === $organization->id, 404);
+        $organizations->revokeInvitation($invitation);
+
+        return response()->json(['data' => null, 'message' => 'Invitation revoked.']);
+    }
+
+    public function myInvitations(Request $request): JsonResponse
+    {
+        $invitations = \App\Models\OrganizationInvitation::query()
+            ->with('organization')
+            ->where('email', $request->user()->email)
+            ->latest()
+            ->get()
+            ->filter(fn ($invitation) => $invitation->isOpen())
+            ->values()
+            ->map(fn ($invitation) => [
+                'id' => $invitation->id,
+                'token' => $invitation->token,
+                'role' => $invitation->role->value,
+                'expires_at' => $invitation->expires_at?->toIso8601String(),
+                'organization' => [
+                    'id' => $invitation->organization->id,
+                    'name' => $invitation->organization->name,
+                    'slug' => $invitation->organization->slug,
+                    'type' => $invitation->organization->type?->value,
+                ],
+            ]);
+
+        return response()->json(['data' => $invitations, 'message' => null]);
+    }
+
+    public function declineInvitation(Request $request, string $token, OrganizationService $organizations): JsonResponse
+    {
+        $organizations->decline($request->user(), $token);
+
+        return response()->json(['data' => null, 'message' => 'Invitation declined.']);
     }
 }

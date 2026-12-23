@@ -18,7 +18,9 @@ class OrganizationInvitationNotification extends Notification implements ShouldQ
 
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof \App\Models\User ? ['mail', 'database'] : ['mail'];
+        return $notifiable instanceof \App\Models\User
+            ? ['database', \App\Notifications\Channels\ResilientMailChannel::class]
+            : [\App\Notifications\Channels\ResilientMailChannel::class];
     }
 
     public function toMail(object $notifiable): MailMessage

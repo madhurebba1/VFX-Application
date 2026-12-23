@@ -12,6 +12,62 @@ use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->isAdmin() && ! $user->isFinanceAdmin()) {
+            abort(403, 'Platform administrators cannot view payment records.');
+        }
+
+        $payments = Payment::query()
+            ->with(['refunds', 'disputes'])
+            ->when(! $user->isFinanceAdmin(), function ($query) use ($user) {
+                $query->whereHas('assignment', function ($assignment) use ($user) {
+                    $assignment->where('assignee_user_id', $user->id)
+                        ->orWhereIn('payee_organization_id', $user->managedOrganizationIds())
+                        ->orWhereHas('project', function ($project) use ($user) {
+                            $project->where('owner_user_id', $user->id)
+                                ->orWhereIn('organization_id', $user->managedOrganizationIds());
+                        });
+                });
+            })
+            ->latest()
+            ->paginate(min($request->integer('per_page', 15), 50));
+
+        return response()->json([
+            'data' => $payments->getCollection()->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'reference' => $payment->reference,
+                'status' => $payment->status->value,
+                'amount_paise' => $payment->amount_paise,
+                'commission_paise' => $user->isFinanceAdmin() || $payment->payer_user_id === $user->id
+                    ? $payment->commission_paise
+                    : null,
+                'refunded_paise' => $payment->refunded_paise,
+                'currency' => $payment->currency,
+                'label' => $payment->label,
+                'assignment_id' => $payment->assignment_id,
+                'refunds' => $payment->refunds->map(fn ($refund) => [
+                    'id' => $refund->id,
+                    'status' => $refund->status,
+                    'amount_paise' => $refund->amount_paise,
+                ]),
+                'disputes' => $payment->disputes->map(fn ($dispute) => [
+                    'id' => $dispute->id,
+                    'status' => $dispute->status,
+                    'outcome' => $dispute->outcome,
+                ]),
+            ]),
+            'meta' => [
+                'current_page' => $payments->currentPage(),
+                'last_page' => $payments->lastPage(),
+                'total' => $payments->total(),
+            ],
+            'message' => null,
+        ]);
+    }
+
     public function show(Payment $payment): JsonResponse
     {
         $this->authorize('view', $payment);

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrganizationResource\Pages;
+use App\Filament\Concerns\AdminOnlyResource;
 use App\Models\Organization;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -12,6 +13,8 @@ use Filament\Tables\Table;
 
 class OrganizationResource extends Resource
 {
+    use AdminOnlyResource;
+
     protected static ?string $model = Organization::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
@@ -36,6 +39,13 @@ class OrganizationResource extends Resource
                 Tables\Columns\TextColumn::make('slug')->searchable(),
                 Tables\Columns\TextColumn::make('type')->searchable(),
                 Tables\Columns\TextColumn::make('location')->searchable(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('type')->options([
+                    'independent_team' => 'Independent team',
+                    'vfx_studio' => 'VFX studio',
+                    'production_company' => 'Production company',
+                ]),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

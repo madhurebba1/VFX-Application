@@ -105,7 +105,7 @@ class OrganizationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($invitation->accepted_at !== null || $invitation->expires_at->isPast()) {
+            if (! $invitation->isOpen()) {
                 throw ValidationException::withMessages([
                     'token' => ['This invitation is no longer valid.'],
                 ]);
@@ -122,6 +122,87 @@ class OrganizationService
 
             return $member;
         });
+    }
+
+    public function updateMemberRole(Organization $organization, User $actor, OrganizationMember $member, OrganizationRole $role): OrganizationMember
+    {
+        if ($member->organization_id !== $organization->id) {
+            throw ValidationException::withMessages(['member' => ['That member does not belong to this organization.']]);
+        }
+
+        if ($role === OrganizationRole::Owner || $member->role === OrganizationRole::Owner) {
+            throw ValidationException::withMessages(['role' => ['The owner role cannot be changed from this action.']]);
+        }
+
+        $actorRole = $this->roleFor($organization, $actor);
+        if ($actorRole !== OrganizationRole::Owner && $role === OrganizationRole::Admin) {
+            throw ValidationException::withMessages(['role' => ['Only the organization owner can assign an admin role.']]);
+        }
+
+        $member->update(['role' => $role]);
+
+        return $member->refresh();
+    }
+
+    public function removeMember(Organization $organization, User $actor, OrganizationMember $member): void
+    {
+        if ($member->organization_id !== $organization->id) {
+            throw ValidationException::withMessages(['member' => ['That member does not belong to this organization.']]);
+        }
+
+        if ($member->role === OrganizationRole::Owner) {
+            throw ValidationException::withMessages(['member' => ['The organization owner cannot be removed.']]);
+        }
+
+        $actorRole = $this->roleFor($organization, $actor);
+        if ($actorRole === OrganizationRole::Admin && $member->role === OrganizationRole::Admin && $actor->id !== $member->user_id) {
+            throw ValidationException::withMessages(['member' => ['An admin cannot remove another admin.']]);
+        }
+
+        $member->delete();
+    }
+
+    public function revokeInvitation(OrganizationInvitation $invitation): OrganizationInvitation
+    {
+        if (! $invitation->isOpen()) {
+            throw ValidationException::withMessages(['invitation' => ['This invitation is no longer open.']]);
+        }
+
+        $invitation->forceFill(['revoked_at' => now()])->save();
+
+        return $invitation->refresh();
+    }
+
+    public function decline(User $user, string $token): OrganizationInvitation
+    {
+        return DB::transaction(function () use ($user, $token) {
+            $invitation = OrganizationInvitation::query()
+                ->where('token', $token)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $invitation->isOpen()) {
+                throw ValidationException::withMessages(['token' => ['This invitation is no longer valid.']]);
+            }
+
+            if (strcasecmp($invitation->email, $user->email) !== 0) {
+                throw ValidationException::withMessages(['token' => ['This invitation was sent to a different email address.']]);
+            }
+
+            $invitation->forceFill(['declined_at' => now()])->save();
+
+            return $invitation->refresh();
+        });
+    }
+
+    private function roleFor(Organization $organization, User $user): ?OrganizationRole
+    {
+        $membership = OrganizationMember::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        return $membership?->role;
     }
 
     private function addMember(Organization $organization, User $user, OrganizationRole $role, bool $primary): OrganizationMember

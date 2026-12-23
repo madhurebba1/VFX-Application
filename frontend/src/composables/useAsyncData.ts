@@ -1,4 +1,5 @@
 import { onMounted, ref, watch, type WatchSource } from 'vue'
+import { apiError } from '@/services/http'
 
 export function useAsyncData<T>(loader: () => Promise<T>, source?: WatchSource) {
   const data = ref<T | null>(null)
@@ -12,7 +13,7 @@ export function useAsyncData<T>(loader: () => Promise<T>, source?: WatchSource) 
       data.value = await loader()
     } catch (cause) {
       data.value = null
-      error.value = cause instanceof Error ? cause.message : 'Something went wrong.'
+      error.value = apiError(cause)
     } finally {
       loading.value = false
     }

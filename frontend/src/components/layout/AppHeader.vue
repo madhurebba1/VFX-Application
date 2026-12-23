@@ -112,6 +112,9 @@ onUnmounted(() => {
             </button>
             <div v-if="accountOpen" id="account-menu" role="menu" class="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-panel p-2 shadow-2xl">
               <p class="px-3 py-2 text-xs text-muted">{{ auth.user.organization }}</p>
+              <RouterLink to="/dashboard" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
+                Dashboard
+              </RouterLink>
               <RouterLink to="/post-project" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
                 <Plus class="size-4" />
                 Post a Project
@@ -169,6 +172,7 @@ onUnmounted(() => {
         <div class="mt-3 grid gap-2 border-t border-line pt-4 pb-4">
           <RouterLink v-if="!auth.user" to="/login" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Login</RouterLink>
           <RouterLink v-if="!auth.user" to="/register?type=freelancer&capability=provide" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Join as Talent</RouterLink>
+          <RouterLink v-if="auth.user" to="/dashboard" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Dashboard</RouterLink>
           <RouterLink v-if="auth.user" to="/settings" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Account settings</RouterLink>
           <RouterLink to="/post-project" class="rounded-full bg-brand px-4 py-3 text-center text-sm font-semibold text-white" @click="closeMenus">Post a Project</RouterLink>
           <button v-if="auth.user" type="button" class="rounded-full border border-line px-4 py-3 text-sm font-semibold" @click="logout">Log out</button>

@@ -16,6 +16,8 @@ class OrganizationInvitation extends Model
         'token',
         'expires_at',
         'accepted_at',
+        'declined_at',
+        'revoked_at',
     ];
 
     protected $hidden = [
@@ -28,7 +30,17 @@ class OrganizationInvitation extends Model
             'role' => OrganizationRole::class,
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'declined_at' => 'datetime',
+            'revoked_at' => 'datetime',
         ];
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->accepted_at === null
+            && $this->declined_at === null
+            && $this->revoked_at === null
+            && $this->expires_at?->isFuture();
     }
 
     public function organization(): BelongsTo

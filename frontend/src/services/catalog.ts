@@ -38,6 +38,22 @@ export async function fetchStudios(): Promise<Studio[]> {
   return studios.map(mapStudio)
 }
 
+export async function fetchTeams(): Promise<Studio[]> {
+  const teams = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/organizations?type=independent_team`)
+  return teams.map(mapStudio)
+}
+
+export async function fetchTeamProfile(slug: string): Promise<Studio | null> {
+  try {
+    const response = await getOnce<{ data: Parameters<typeof mapStudio>[0] & { type?: string } }>(`/api/v1/organizations/${slug}`)
+    if (response.data.data.type && response.data.data.type !== 'independent_team') return null
+    return mapStudio(response.data.data)
+  } catch (cause) {
+    if (apiStatus(cause) === 404) return null
+    throw new Error(apiError(cause))
+  }
+}
+
 export async function fetchStudioProfile(slug: string): Promise<Studio | null> {
   try {
     const response = await getOnce<{ data: Parameters<typeof mapStudio>[0] }>(`/api/v1/studios/${slug}`)
@@ -119,10 +135,11 @@ export interface ApiProposal {
   letter: string
   rate?: string | null
   estimated_cost?: number | null
+  estimated_days?: number | null
   currency?: string | null
   availability?: string | null
   user?: { id: number; name: string }
-  project?: { slug: string }
+  project?: { slug: string; title?: string }
 }
 
 export async function fetchProjectProposals(slug: string, fresh = false): Promise<ApiProposal[]> {
@@ -152,9 +169,10 @@ export interface ApiAssignment {
   accepted_at?: string | null
   payer?: { user_id?: number | null; organization_id?: number | null; name?: string | null; organization_name?: string | null }
   payee?: { user_id?: number | null; organization_id?: number | null; type?: string | null; name?: string | null; organization_name?: string | null }
-  terms?: { role_title?: string | null; letter?: string | null; availability?: string | null }
+  deadline?: string | null
+  terms?: { role_title?: string | null; letter?: string | null; availability?: string | null; estimated_days?: number | null }
   assignee?: { id: number }
-  project?: { slug: string; owner_id?: number; organization_id?: number | null }
+  project?: { slug: string; title?: string; owner_id?: number; organization_id?: number | null }
 }
 
 export async function fetchMyAssignments(fresh = false): Promise<ApiAssignment[]> {

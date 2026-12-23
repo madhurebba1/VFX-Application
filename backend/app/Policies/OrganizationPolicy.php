@@ -38,4 +38,9 @@ class OrganizationPolicy
     {
         return $user->managesOrganization($organization);
     }
+
+    public function manageMembers(User $user, Organization $organization): bool
+    {
+        return $user->managesOrganization($organization);
+    }
 }

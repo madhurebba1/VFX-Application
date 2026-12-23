@@ -7,14 +7,18 @@ import { studioSizeLabel } from '@/utils/format'
 withDefaults(defineProps<{
   studio: Studio
   layout?: ViewMode
+  profileBase?: string
+  actionLabel?: string
 }>(), {
   layout: 'grid',
+  profileBase: '/studios',
+  actionLabel: 'View Studio',
 })
 </script>
 
 <template>
   <RouterLink
-    :to="`/studios/${studio.slug}`"
+    :to="`${profileBase}/${studio.slug}`"
     class="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition hover:border-zinc-500"
   >
     <div :class="layout === 'list' ? 'grid md:grid-cols-[280px_1fr]' : ''">
@@ -39,7 +43,7 @@ withDefaults(defineProps<{
           />
         </div>
         <span class="mt-5 inline-flex h-10 items-center justify-center self-start rounded-full bg-brand px-4 text-sm font-semibold text-white">
-          View Studio
+          {{ actionLabel }}
         </span>
       </div>
     </div>

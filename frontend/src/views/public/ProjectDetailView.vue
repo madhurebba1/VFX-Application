@@ -38,6 +38,7 @@ watch(() => `${slug.value}:${auth.user?.id ?? ''}`, async () => {
 }, { immediate: true })
 
 const activeProposal = computed(() => mine.value && mine.value.status !== 'declined' ? mine.value : null)
+const canApply = computed(() => project.value?.status === 'open')
 </script>
 
 <template>
@@ -125,9 +126,10 @@ const activeProposal = computed(() => mine.value && mine.value.status !== 'decli
             <div class="flex justify-between gap-4"><dt class="text-muted">Posted</dt><dd>{{ formatDate(project.postedAt) }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-muted">NDA</dt><dd>{{ project.ndaRequired ? 'Required before materials' : 'Not required' }}</dd></div>
           </dl>
-          <AppButton class="mt-6" block type="button" @click="proposalOpen = true">
+          <AppButton v-if="canApply" class="mt-6" block type="button" @click="proposalOpen = true">
             {{ activeProposal ? 'View submitted proposal' : 'Apply / Submit Proposal' }}
           </AppButton>
+          <p v-else class="mt-6 text-sm text-muted">This project is not accepting proposals.</p>
           <p v-if="activeProposal" class="mt-3 text-sm text-muted">Your proposal is {{ activeProposal.status }}.</p>
         </div>
         <ProjectManagePanel
