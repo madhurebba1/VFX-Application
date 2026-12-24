@@ -198,7 +198,25 @@ export const services: ServiceOffering[] = [
     image: still.watch,
     examples: ['Macro product film for a watch launch', 'Night automotive spot with full CG car'],
     tools: ['Cinema 4D', 'Redshift', 'Nuke', 'Houdini'],
+  },,
+  {
+    slug: 'texturing-and-shading',
+    name: 'Texturing and Shading',
+    summary: 'Production textures, material authoring, and look development for hero assets.',
+    description: 'Texturing and shading briefs cover UV-aware texture sets, physically based materials, shader setup, and lighting-ready handoff for assets moving into production.',
+    image: still.paint,
+    examples: ['Creature skin and scale materials for a feature asset', 'Product surface lookdev for a premium CGI campaign'],
+    tools: ['Mari', 'Substance 3D Painter', 'Maya', 'Arnold'],
   },
+  {
+    slug: 'rigging',
+    name: 'Rigging',
+    summary: 'Deformation-ready character, creature, and prop rigs for shot production.',
+    description: 'Rigging services cover animator-friendly controls, deformation tests, facial systems, and reliable handoff into layout and animation.',
+    image: still.robot,
+    examples: ['Hero creature body and facial rig for a cinematic', 'Mechanical prop rig for a transformation sequence'],
+    tools: ['Maya', 'Python', 'Blender'],
+  }
 ]
 
 export const socialLinks = [

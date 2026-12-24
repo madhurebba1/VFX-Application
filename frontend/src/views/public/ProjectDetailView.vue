@@ -13,6 +13,7 @@ import MediaFrame from '@/components/ui/MediaFrame.vue'
 import SkeletonCard from '@/components/ui/SkeletonCard.vue'
 import { useAsyncData } from '@/composables/useAsyncData'
 import { fetchMyProposal, fetchProject, type ApiProposal } from '@/services/catalog'
+import { isDemoCatalog } from '@/data/demoCatalog'
 import { useAuthStore } from '@/stores/auth'
 import type { ProjectAttachment } from '@/types'
 import { formatBudget, formatDate, projectTypeLabel } from '@/utils/format'
@@ -38,7 +39,8 @@ watch(() => `${slug.value}:${auth.user?.id ?? ''}`, async () => {
 }, { immediate: true })
 
 const activeProposal = computed(() => mine.value && mine.value.status !== 'declined' ? mine.value : null)
-const canApply = computed(() => project.value?.status === 'open')
+const isDemoProject = computed(() => project.value ? isDemoCatalog([project.value]) : false)
+const canApply = computed(() => project.value?.status === 'open' && !isDemoProject.value)
 </script>
 
 <template>
@@ -63,6 +65,7 @@ const canApply = computed(() => project.value?.status === 'open')
       <article class="min-w-0">
         <MediaFrame :src="project.thumbnail" :alt="project.title" class="aspect-[16/8] rounded-2xl border border-line" />
         <div class="mt-6 flex flex-wrap items-center gap-2">
+          <AppBadge v-if="isDemoProject" tone="warn">Illustrative demo — not a live opportunity</AppBadge>
           <AppBadge tone="brand">{{ project.category }}</AppBadge>
           <AppBadge>{{ projectTypeLabel[project.projectType] }}</AppBadge>
           <AppBadge v-if="project.ndaRequired" tone="warn">NDA required</AppBadge>
@@ -126,6 +129,7 @@ const canApply = computed(() => project.value?.status === 'open')
             <div class="flex justify-between gap-4"><dt class="text-muted">Posted</dt><dd>{{ formatDate(project.postedAt) }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-muted">NDA</dt><dd>{{ project.ndaRequired ? 'Required before materials' : 'Not required' }}</dd></div>
           </dl>
+          <p v-if="isDemoProject" class="mt-6 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-muted">This sample brief is displayed to demonstrate the marketplace. Proposal submission is disabled for demo content.</p>
           <AppButton v-if="canApply" class="mt-6" block type="button" @click="proposalOpen = true">
             {{ activeProposal ? 'View submitted proposal' : 'Apply / Submit Proposal' }}
           </AppButton>

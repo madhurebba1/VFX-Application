@@ -10,6 +10,7 @@ import { fetchServices } from '@/services/catalog'
 
 const { data, loading, error, load } = useAsyncData(fetchServices)
 const services = computed(() => data.value ?? [])
+const showingDemo = computed(() => services.value.length > 0 && services.value.every((service) => ['3d-modelling', 'texturing-and-shading', 'rigging', 'animation', 'vfx-compositing', 'rotoscoping', 'matchmoving', 'fx-simulation', 'character-creation', 'environment-design', 'motion-graphics', 'cgi-advertising'].includes(service.slug)))
 </script>
 
 <template>
@@ -20,6 +21,7 @@ const services = computed(() => data.value ?? [])
       text="RebbaStudio lists the work productions actually commission — modelling through finishing — with the tools and examples that belong to each."
     />
     <Container class="py-10 md:py-14">
+      <p v-if="showingDemo" class="mb-6 rounded-xl border border-line bg-card px-4 py-3 text-xs text-muted">Illustrative service examples — sample VFX briefs and toolsets, not active client orders.</p>
       <div v-if="loading" class="grid gap-4">
         <SkeletonCard v-for="index in 3" :key="index" />
       </div>

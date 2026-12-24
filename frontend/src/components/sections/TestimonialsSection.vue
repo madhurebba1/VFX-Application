@@ -3,6 +3,9 @@ import AppBadge from '@/components/ui/AppBadge.vue'
 import Container from '@/components/ui/Container.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { testimonials } from '@/data/content'
+import { still } from '@/utils/media'
+
+const portraits: Record<string, string> = { t1: still.maya, t2: still.arjun, t3: still.lena }
 </script>
 
 <template>
@@ -13,9 +16,12 @@ import { testimonials } from '@/data/content'
         <figure v-for="item in testimonials" :key="item.id" class="flex h-full flex-col rounded-2xl border border-line bg-card p-6">
           <AppBadge tone="warn">Example</AppBadge>
           <blockquote class="mt-4 flex-1 text-base leading-7 text-foam">“{{ item.quote }}”</blockquote>
-          <figcaption class="mt-6 text-sm">
-            <span class="block font-semibold">{{ item.name }}</span>
-            <span class="mt-1 block text-muted">{{ item.role }}, {{ item.organization }}</span>
+          <figcaption class="mt-6 flex items-center gap-3 text-sm">
+            <img :src="portraits[item.id]" :alt="`${item.name} illustrative portrait`" class="size-11 rounded-full border border-line object-cover" loading="lazy">
+            <span class="min-w-0">
+              <span class="block font-semibold">{{ item.name }}</span>
+              <span class="mt-1 block text-muted">{{ item.role }}, {{ item.organization }}</span>
+            </span>
           </figcaption>
         </figure>
       </div>

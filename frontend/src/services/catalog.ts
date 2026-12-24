@@ -1,5 +1,6 @@
 import type { ContactPayload, Project, Proposal, ServiceOffering, Studio, Talent } from '@/types'
-import { apiError, getOnce, http } from '@/services/http'
+import { apiError, apiStatus, getOnce, http, readToken } from '@/services/http'
+import { demoProjects, demoServices, demoStudios, demoTalent, demoTeams } from '@/data/demoCatalog'
 import { mapProject, mapService, mapStudio, mapTalent } from '@/services/mapApi'
 
 interface Page<T> {
@@ -18,9 +19,24 @@ async function collect<T>(path: string): Promise<T[]> {
   return rows
 }
 
+async function publicCatalogOrDemo<T>(load: () => Promise<T[]>, demo: T[], label: string): Promise<T[]> {
+  try {
+    const rows = await load()
+    // Demo records are shown only to guests, and only when the live catalog has no public rows.
+    return rows.length > 0 || readToken() ? rows : demo
+  } catch (cause) {
+    // Never disguise an authenticated API failure with fictional marketplace data.
+    if (readToken()) throw cause
+    console.warn(`[RebbaStudio] ${label} API unavailable; showing clearly labelled pre-launch demo content.`, cause)
+    return demo
+  }
+}
+
 export async function fetchTalent(): Promise<Talent[]> {
-  const users = await collect<Parameters<typeof mapTalent>[0]>(`/api/v1/providers`)
-  return users.map(mapTalent).filter((item): item is Talent => item !== null)
+  return publicCatalogOrDemo(async () => {
+    const users = await collect<Parameters<typeof mapTalent>[0]>(`/api/v1/providers`)
+    return users.map(mapTalent).filter((item): item is Talent => item !== null)
+  }, demoTalent, 'Talent')
 }
 
 export async function fetchTalentProfile(slug: string): Promise<Talent | null> {
@@ -28,19 +44,25 @@ export async function fetchTalentProfile(slug: string): Promise<Talent | null> {
     const response = await getOnce<{ data: Parameters<typeof mapTalent>[0] }>(`/api/v1/providers/${slug}`)
     return mapTalent(response.data.data)
   } catch (cause) {
+    if (apiStatus(cause) === 404 && !readToken()) return demoTalent.find((item) => item.slug === slug) ?? null
+    if (!readToken()) return demoTalent.find((item) => item.slug === slug) ?? null
     if (apiStatus(cause) === 404) return null
     throw new Error(apiError(cause))
   }
 }
 
 export async function fetchStudios(): Promise<Studio[]> {
-  const studios = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/studios`)
-  return studios.map(mapStudio)
+  return publicCatalogOrDemo(async () => {
+    const rows = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/studios`)
+    return rows.map(mapStudio)
+  }, demoStudios, 'Studios')
 }
 
 export async function fetchTeams(): Promise<Studio[]> {
-  const teams = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/organizations?type=independent_team`)
-  return teams.map(mapStudio)
+  return publicCatalogOrDemo(async () => {
+    const rows = await collect<Parameters<typeof mapStudio>[0]>(`/api/v1/organizations?type=independent_team`)
+    return rows.map(mapStudio)
+  }, demoTeams, 'Teams')
 }
 
 export async function fetchTeamProfile(slug: string): Promise<Studio | null> {
@@ -49,6 +71,7 @@ export async function fetchTeamProfile(slug: string): Promise<Studio | null> {
     if (response.data.data.type && response.data.data.type !== 'independent_team') return null
     return mapStudio(response.data.data)
   } catch (cause) {
+    if (!readToken()) return demoTeams.find((item) => item.slug === slug) ?? null
     if (apiStatus(cause) === 404) return null
     throw new Error(apiError(cause))
   }
@@ -59,14 +82,17 @@ export async function fetchStudioProfile(slug: string): Promise<Studio | null> {
     const response = await getOnce<{ data: Parameters<typeof mapStudio>[0] }>(`/api/v1/studios/${slug}`)
     return mapStudio(response.data.data)
   } catch (cause) {
+    if (!readToken()) return demoStudios.find((item) => item.slug === slug) ?? null
     if (apiStatus(cause) === 404) return null
     throw new Error(apiError(cause))
   }
 }
 
 export async function fetchProjects(): Promise<Project[]> {
-  const projects = await collect<Parameters<typeof mapProject>[0]>(`/api/v1/projects`)
-  return projects.map(mapProject)
+  return publicCatalogOrDemo(async () => {
+    const rows = await collect<Parameters<typeof mapProject>[0]>(`/api/v1/projects`)
+    return rows.map(mapProject)
+  }, demoProjects, 'Projects')
 }
 
 export async function fetchProject(slug: string): Promise<Project | null> {
@@ -74,14 +100,17 @@ export async function fetchProject(slug: string): Promise<Project | null> {
     const response = await getOnce<{ data: Parameters<typeof mapProject>[0] }>(`/api/v1/projects/${slug}`)
     return mapProject(response.data.data)
   } catch (cause) {
+    if (!readToken()) return demoProjects.find((item) => item.slug === slug) ?? null
     if (apiStatus(cause) === 404) return null
     throw new Error(apiError(cause))
   }
 }
 
 export async function fetchServices(): Promise<ServiceOffering[]> {
-  const services = await collect<Parameters<typeof mapService>[0]>(`/api/v1/services`)
-  return services.map(mapService)
+  return publicCatalogOrDemo(async () => {
+    const rows = await collect<Parameters<typeof mapService>[0]>(`/api/v1/services`)
+    return rows.map(mapService)
+  }, demoServices, 'Services')
 }
 
 export async function submitContact(payload: ContactPayload): Promise<void> {

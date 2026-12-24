@@ -11,6 +11,7 @@ import ResultsToolbar from '@/components/ui/ResultsToolbar.vue'
 import SkeletonCard from '@/components/ui/SkeletonCard.vue'
 import { categories } from '@/data/categories'
 import { useAsyncData } from '@/composables/useAsyncData'
+import { isDemoCatalog } from '@/data/demoCatalog'
 import { fetchStudios } from '@/services/catalog'
 import type { ViewMode } from '@/types'
 import { matchesQuery, relevanceRank } from '@/utils/search'
@@ -45,6 +46,8 @@ const filtered = computed(() => {
   })
 })
 
+const showingDemo = computed(() => isDemoCatalog(filtered.value))
+
 function reset() {
   query.value = ''
   specialization.value = 'all'
@@ -62,6 +65,7 @@ function reset() {
       text="Review VFX studios by the work they finish, where they sit, and the size of the floor."
     />
     <Container class="py-10 md:py-14">
+      <p v-if="showingDemo" class="mb-6 rounded-xl border border-line bg-card px-4 py-3 text-xs text-muted">Illustrative demo content — sample profiles and work, not verified members or live opportunities.</p>
       <div v-if="error" class="rounded-2xl border border-line bg-card p-8">
         <p class="text-sm text-red-300">{{ error }}</p>
         <button type="button" class="mt-4 text-sm font-semibold" @click="load">Try again</button>

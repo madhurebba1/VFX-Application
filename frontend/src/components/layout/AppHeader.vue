@@ -115,7 +115,7 @@ onUnmounted(() => {
               <RouterLink to="/dashboard" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
                 Dashboard
               </RouterLink>
-              <RouterLink to="/post-project" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
+              <RouterLink v-if="auth.canHire" to="/post-project" role="menuitem" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-card" @click="closeMenus">
                 <Plus class="size-4" />
                 Post a Project
               </RouterLink>
@@ -138,7 +138,7 @@ onUnmounted(() => {
             Join as Talent
           </RouterLink>
         </template>
-        <RouterLink to="/post-project" class="inline-flex h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-violet-400">
+        <RouterLink v-if="auth.user && auth.canHire" to="/post-project" class="inline-flex h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-violet-400">
           Post a Project
         </RouterLink>
       </div>
@@ -174,7 +174,7 @@ onUnmounted(() => {
           <RouterLink v-if="!auth.user" to="/register?type=freelancer&capability=provide" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Join as Talent</RouterLink>
           <RouterLink v-if="auth.user" to="/dashboard" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Dashboard</RouterLink>
           <RouterLink v-if="auth.user" to="/settings" class="rounded-full border border-line px-4 py-3 text-center text-sm font-semibold" @click="closeMenus">Account settings</RouterLink>
-          <RouterLink to="/post-project" class="rounded-full bg-brand px-4 py-3 text-center text-sm font-semibold text-white" @click="closeMenus">Post a Project</RouterLink>
+          <RouterLink v-if="auth.user && auth.canHire" to="/post-project" class="rounded-full bg-brand px-4 py-3 text-center text-sm font-semibold text-white" @click="closeMenus">Post a Project</RouterLink>
           <button v-if="auth.user" type="button" class="rounded-full border border-line px-4 py-3 text-sm font-semibold" @click="logout">Log out</button>
         </div>
       </nav>
