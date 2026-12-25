@@ -277,7 +277,7 @@ export const projects: Project[] = [
     attachments: [
       { name: 'Ivory_drawings.pdf', kind: 'Drawings' },
     ],
-  },,
+  },
   {
     id: 'project-velvet-surface',
     slug: 'velvet-surface-lookdev',

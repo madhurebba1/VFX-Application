@@ -236,11 +236,3 @@ export async function submitReview(payload: {
 }) {
   await http.post('/api/v1/reviews', payload)
 }
-
-function apiStatus(cause: unknown): number | undefined {
-  if (typeof cause === 'object' && cause && 'response' in cause) {
-    const response = (cause as { response?: { status?: number } }).response
-    return response?.status
-  }
-  return undefined
-}

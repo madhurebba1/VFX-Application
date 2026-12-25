@@ -198,7 +198,7 @@ export const services: ServiceOffering[] = [
     image: still.watch,
     examples: ['Macro product film for a watch launch', 'Night automotive spot with full CG car'],
     tools: ['Cinema 4D', 'Redshift', 'Nuke', 'Houdini'],
-  },,
+  },
   {
     slug: 'texturing-and-shading',
     name: 'Texturing and Shading',
